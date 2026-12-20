@@ -1,0 +1,22 @@
+# D2 (USA): the snowmobile ride of d2_ride_cam.txt, press for press, with the
+# right stick swinging the camera round (yaw both ways, pitch up and down)
+# and then let go: freecam_mode return eases it back behind her
+# (runtime/src/d2_game.c fc_view / fc_riding; test d2_free_camera_snowmobile).
+#
+# Game-state words (findings skill d2.md, "The right-stick camera on the snowmobile"):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x0A riding (bit 0x08)
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 & 8 6000
+log ride
++0 - 60 rt=255
++0 - 90 rt=255 rstick=0.8,0
++0 - 90 rt=255 x=0.7 rstick=0,0.8
++0 - 90 rt=255 x=-0.7 rstick=-0.8,-0.6
++0 - 60 rt=255 rstick=1,0
+log stick let go
++0 - 120 rt=255
++0 - 90
+wait 0
+hash ride_end
+dump-ram ride_end.bin
+exit

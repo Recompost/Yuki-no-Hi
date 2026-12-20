@@ -1,0 +1,627 @@
+Probe disc 4 (ILLBLEED RECOMP HW PROBE 4, T0000IR4, V4.000): what each page
+measures, what to expect, and the pages as our runtime and Flycast show them.
+
+Run: ~2.5 minutes until the final loop. Each page appears for 6 s as soon as
+it is done (clock 5 s first), then pages 1-12 are shown once more for 5 s
+each, then page 13 (the risky stage) runs, then all 13 pages repeat forever,
+8 s each. Photograph every page (any pass). Every row ends in a 2-digit
+checksum (check_rows.py --probe2 rule). If the disc stops on page 13 with a
+row reading "RUNNING ...", photograph that page: that test hung the bus.
+
+Neither emulator gives hardware timing: our runtime charges 1 cycle per
+instruction (and fixed device costs), Flycast's interpreter about 4 (8 for
+many ops) and has no performance counter (its rows are TMU0 x 16). The
+emulator pages below are for checking that the disc works and for comparing
+after the hardware run, not predictions.
+
+PAGE 1 CLOCK
+  As disc 3 over 5 RTC seconds. Hardware (disc 3): 199,494,333 CPU cycles per
+  RTC s, 15.9999 per TMU tick, TMU -2528 ppm, VGA 59.938 Hz. "PMC RUNS 1"
+  means every cycle figure on pages 5-10 and 13 is a performance-counter
+  count; 0 means TMU0 x 16 (0.25% high).
+
+PAGES 2-4 DSP REDO
+  Disc 2's programs P1 (rows 0-31: arithmetic, shifter, conversions,
+  addressing, ring buffer, MIXS) and P2 (rows 41-48: pipeline quirks), plus
+  EFREG0, MIXS2/3 registers and the MEMS registers read directly (rows 35-40
+  from P1, 49-53 from P2), loaded with MADRS[0] on a scratch word, MPRO word
+  order 3,1,0,2, read while running, stopped by clearing word 2 first.
+  HW = the console, OURS = harness/dsp_expect.c (our AICA model). "=" match,
+  "X" differ. Rows 39 and 40 (MEMS11 SAME, MEMS12 DLY) are ring-buffer reads
+  that change every sample: they differ between any two runs, also in our
+  runtime; compare their hardware value with disc 2's understanding, not with
+  OURS. Last row: stray writes outside the expected words (expected 0); disc
+  2's stray writes should be gone if the loader was the cause.
+
+PAGES 5-10 SH-4 KERNELS, page 13 rows 3-5
+  NAME, CYC/IT (cycles per loop iteration, minimum of 5 runs), U (operations
+  per iteration), MIN/OP and MED/OP (cycles per operation). Every iteration
+  includes dt + bf (row EMPTYLP; on the SH-4 expect 1 or 2 cycles).
+  MEASOVH = fixed cost of one measurement (cycles). gen/kernels.txt (build
+  output) lists N, U and the meaning of every kernel. Row 23 (green):
+  PMC 1 and ~15.96 PMC cycles per TMU tick on hardware.
+  Rough SH7750 manual figures to compare with (issue rate / latency; not\n  checked against the manual for this file, treat as approximate): ADD 1/1
+  (two EX ops do not pair: ADDIND ~1.0 per op; ADDMOV, ADDLD, NOP32 ~0.5),
+  load-use 2 (LDUSE ~1.5 per op of the pair), MUL.L 2/4-5, DMULS 2/4-5,
+  FADD/FMUL 1/3 (dependent ~3, independent ~1), FDIV 1/11-12 (single),
+  FSQRT 1/11-12, FIPR 1/4, FTRV 4/7, FSCA 3/?, FSRRA 1/?, double FADD/FMUL
+  1/7-8, FDIV 1/24, FSQRT 1/23, FMOV 64-bit 1. The memory and MMIO rows are
+  the main point: G2 (AICA) reads and writes, VRAM 32/64, store queues and
+  line fills have no reliable public cycle numbers.
+  Page 10 row 21: IRQ = TMU1 interrupts in one run (about 1 per 10 us),
+  CYC/IRQ = (IRQTMU1 - IRQBASE) / IRQ = interrupt entry + 14-instruction
+  handler + RTE; TRAP = trapa #0x30 taken (5 x 4096 x 8 = 163840 on hardware,
+  0 in Flycast builds with NO_TRAPA and in our runtime, which ignores trapa).
+  Our runtime shows IRQ 0: it requests the TMU1 interrupt but only enters
+  translated handlers, so it drops it ("no translated handler at VBR+0x600").
+
+PAGES 11-12 ARM7
+  ARM7 programs in sound RAM time themselves with channel 0's sample position
+  (44.1 kHz). SAMPLS = samples elapsed, CYC/IT = SAMPLS x 512 / N = ARM cycles
+  per loop iteration if the ARM runs at 22.5792 MHz, IN = instructions per
+  iteration, CPI = cycles per instruction, MS = SH-4 time from release to the
+  done flag (includes up to 10 ms of polling). SAMPLS 0 = no answer in 3 s.
+  Our model: ALU 1 cycle, LDR 3, STR 2, LDM/STM n+2, MUL 3, B 3 (so LOOP
+  4.00, ALU16 20.00, LDR8 28, STR8 20, LDM/STM 24, MUL8 28, CALL4 28).
+  Hardware sound-RAM wait states and the AICA register path will show as
+  larger values. RESET CPSR = CPSR at the reset vector (0xD3 = SVC, I and F
+  set, expected), R13/R14 at reset (undefined on hardware; 0 in our runtime,
+  Flycast's HLE leaves 0x03007F00), BOOTS = reset-vector entries after the
+  first test / after all 16 (1/16: every release restarts at 0).
+  Page 12: the ALU16 loop while the SH-4 loads the G2 bus (SH4 RD, SH4 WR,
+  SH4 REG), with 63 more channels playing (64 CH), and with FIQs (FIQ TA:
+  timer A every 64 samples, expect FIQS ~ SAMPLS / 64; FIQ SMP: the sample
+  interrupt, expect FIQS ~ SAMPLS). Slowdown = CYC/IT / ARM1's ALU16 CYC/IT.
+  Flycast never finishes the two FIQ tests (SAMPLS 0, 3000 ms).
+
+PAGE 13 G2 NO-WAIT, DMA, TA (risky: runs last)
+  Rows 3-5: AICA register / sound RAM writes without waiting for the G2 FIFO
+  (compare page 6's AICAWRW / ARAMWRW); ARAMW1 = one sound RAM write among 64
+  adds (is a single write posted?). Then: G2 DMA 64 KB to and from sound RAM
+  (runtime and Flycast: 4.00 cycles per byte, ~49.9 MB/s; second attempt "2"
+  = it needed the G2APRO write), CH2 DMA 256 KB to texture memory (64-bit
+  path), a 256 KB TA list (offscreen strips) by store queues, CH2 DMA and
+  plain 32-bit stores, timed to the opaque end-of-list interrupt. OK column:
+  Y data checked (DMA) / end-of-list seen (TA), N data wrong, T timeout
+  (50 ms), then the attempt count. Both emulators time out on TA STR (plain
+  stores to the TA FIFO are not handled); the hardware will say whether they
+  work at all.
+  The DMA source pattern is 0xA5A50000 + word index.
+
+What was left out (and why)
+  - Exception entry for anything but trapa and the TMU1 interrupt (address
+    errors etc. would need a recovery path per case; low value).
+  - FTRV/FIPR result checks (disc 3 did them); here only timing.
+  - CH2 DMA in 32-bit texture mode (LMMODE0 = 1) and YUV: not used by the game.
+  - ARM7 timers B/C and their prescalers beyond one setting; ARM7 data aborts.
+  - A rendered TA list (STARTRENDER): rendering timing needs a real scene;
+    the TA input rates are measured instead.
+  - Plain stores to the TA FIFO are kept but run last, as they may hang.
+
+==== Our runtime (probe_harness, master 9f75a41, the release build: 5 s clock) ====
+---- page 1 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  1/13
+CLOCK: CPU, TMU0, VBLANK VS AICA RTC
+RTC START 61396781  SECONDS   5       B2
+EDGES   5  JUMPS   0  GLITCH   0      F1
+TK/S MIN 12468395 MAX 12468397        0F
+VBLANKS   300  SPAN   62196298        E7
+TMU TICKS TOTAL   62341979            31
+TMU TICKS PER RTC S 12468395.8        D9
+TMU ERROR VS RTC  -2528.3 PPM         2A
+VBLANK HZ BY RTC    59.9400           CB
+VBLANK HZ BY TMU    60.0920           06
+CPU CYCLES PER RTC S  199494333       7B
+CPU CYCLES PER TMU TICK  16.0000      78
+CABLE 0 VGA  STATUS 0 CCR 0909        E3
+PMC RUNS 1 (0: CYCLES = TMU X 16)     07
+CLOCK TEST DONE
+
+---- page 2 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  2/13
+AICA DSP REDO 1/3: HW VS OUR MODEL
+ID NAME             HW   OURS M
+ 0 MUL 0.5      002000 002000 =       9E
+ 1 OVF+ SH0     007FFF 007FFF =       41
+ 2 OVF+ SH1     007FFF 007FFF =       61
+ 3 OVF+ SH2     00FFDC 00FFDC =       E1
+ 4 OVF+ SH3     00FFEE 00FFEE =       BF
+ 5 MID SH0      001232 001232 =       F5
+ 6 MID SH1      002465 002465 =       71
+ 7 MID SH2      002465 002465 =       6F
+ 8 MID SH3      001232 001232 =       EF
+ 9 OVF- SH0     008000 008000 =       39
+10 OVF- SH2     000023 000023 =       CB
+11 NEGB TMP     00E91A 00E91A =       10
+12 ZERO         00048D 00048D =       74
+13 YSEL2        000918 000918 =       8E
+14 YSEL3        000D00 000D00 =       A6
+15 FRC SH0      000918 000918 =       15
+16 FLT W BIG    001119 001119 =       3B
+17 FLT W SML    006123 006123 =       C2
+18 FLT W NEG    009000 009000 =       8F
+19 FLT R        00FF5A 00FF5A =       F9
+---- page 3 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  3/13
+AICA DSP REDO 2/3
+ID NAME             HW   OURS M
+20 ADRS INP     00B000 00B000 =       D8
+21 ITP ADR      00D000 00D000 =       1C
+22 ITP ADR+1    00C000 00C000 =       13
+23 ITP FRC      002000 002000 =       CE
+24 RING SAME    000000 000000 =       65
+25 RING DLY     000004 000004 =       F7
+26 TEMP DLY     00FFFC 00FFFC =       2A
+27 MIXS2        00C080 00C080 =       9D
+28 MIXS3 OVF    000202 000202 =       4C
+29 MIXS4 L13    00E040 00E040 =       97
+30 MIXS5 TL     00E040 00E040 =       D6
+31 EXTS0        000000 000000 =       DD
+32 EFREG0       002000 002000 =       C5
+33 MIXS2 REG    03F800 03F800 =       FA
+34 MIXS3 REG    0FDFE0 0FDFE0 =       BE
+35 MEMS3 FLT R  00A550 00A550 =       68
+36 MEMS8 ADRS   500000 500000 =       8C
+37 MEMS9 ITP    300000 300000 =       F5
+38 MEMS10 ITP1  400000 400000 =       37
+39 MEMS11 SAME  6C0000 675C00 X       F2
+---- page 4 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  4/13
+AICA DSP REDO 3/3, MEMS, STRAY
+ID NAME             HW   OURS M
+40 MEMS12 DLY   6BFC00 675800 X       75
+41 ACC KEEP     001000 001000 =       D6
+42 ZERO INS     000000 000000 =       55
+43 EVEN MWT     002000 002000 =       30
+44 EVEN MRD     00EDCC 00EDCC =       7A
+45 MRD+1 IWT    000000 000000 =       1B
+46 MRD+2 IWT    008001 008001 =       C9
+47 MRD+3 IWT    00EDCC 00EDCC =       DD
+48 MRD+4 IWT    00C000 00C000 =       E1
+49 MEMS13 EVEN  123400 123400 =       DA
+50 MEMS14 +1    000000 000000 =       DB
+51 MEMS15 +2    7FFF00 7FFF00 =       9A
+52 MEMS16 +3    123400 123400 =       91
+53 MEMS17 +4    400000 400000 =       3A
+STRAY      0 FIRST 000000 EXP    0    3C
+---- page 5 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  5/13
+MEMORY READS (CPU CYCLES)
+NAME      CYC/IT   U  MIN/OP  MED/OP
+MEASOVH    10.00   1   10.00   10.00  F9
+EMPTYLP     2.00   1    2.00    2.00  1C
+LDHIT      10.00   8    1.25    1.25  E4
+LDMISS     18.00   8    2.25    2.25  E3
+LDSEQ      10.00   8    1.25    1.25  B0
+PREFLD     12.00   8    1.50    1.50  76
+LDP2       10.00   8    1.25    1.25  03
+VR32LD     10.00   8    1.25    1.25  BC
+VR64LD     10.00   8    1.25    1.25  1B
+VR64LDD    10.00   8    1.25    1.25  BB
+PVRRD      10.00   8    1.25    1.25  E7
+SBRD       10.00   8    1.25    1.25  2A
+G2FIFO     10.00   8    1.25    1.25  00
+AICARD     10.03   8    1.25    1.25  BE
+ARAMRD     10.03   8    1.25    1.25  55
+ARAMRDW    10.03   8    1.25    1.25  AE
+TMURD      10.00   8    1.25    1.25  D7
+PMCRD      10.00   8    1.25    1.25  C1
+OCRAMLD    10.00   8    1.25    1.25  4B
+PMC 1  PMC CYC PER TMU TICK  15.9995  D8
+---- page 6 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  6/13
+MEMORY WRITES, STORE QUEUES
+NAME      CYC/IT   U  MIN/OP  MED/OP
+STHITWT    10.00   8    1.25    1.25  B8
+STHITCB    10.00   8    1.25    1.25  BA
+STSEQWT    11.00   8    1.37    1.37  C7
+CBMISS     18.00   8    2.25    2.25  0A
+STP2       11.00   8    1.37    1.37  2F
+STP2ALU    10.00   1   10.00   10.00  69
+ALU8REF    10.00   1   10.00   10.00  87
+VR32ST     11.00   8    1.37    1.37  28
+VR64ST     11.00   8    1.37    1.37  87
+VR64STD    18.00   8    2.25    2.25  F8
+SQVR32     12.00   1   12.00   12.00  7D
+SQVR64     12.00   1   12.00   12.00  DC
+SQRAM      12.00   1   12.00   12.00  E4
+PVRWR      10.00   8    1.25    1.25  D0
+SBWR       10.00   8    1.25    1.25  13
+AICAWRW    34.04   8    4.25    4.25  B7
+ARAMWRW    42.04   8    5.25    5.25  DB
+OCRAMST    10.00   8    1.25    1.25  74
+PMC 1  PMC CYC PER TMU TICK  15.9997  DA
+---- page 7 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  7/13
+CACHE, CODE FETCH, MEMCPY
+NAME      CYC/IT   U  MIN/OP  MED/OP
+IC2K     1028.02  64   16.06   16.06  36
+IC16K    8196.21 512   16.00   16.00  AB
+MCPYPL     19.00   1   19.00   19.00  C6
+MCPYMCA    21.00   1   21.00   21.00  CE
+OCBWB       5.00   1    5.00    5.00  91
+OCBI        5.00   1    5.00    5.00  EF
+TASB       10.00   8    1.25    1.25  A5
+LDUSEP2    18.00   8    2.25    2.25  C0
+PMC 1  PMC CYC PER TMU TICK  15.9994  D7
+---- page 8 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  8/13
+SH-4 INTEGER PIPELINE
+NAME      CYC/IT   U  MIN/OP  MED/OP
+NOP32      34.00  32    1.06    1.06  04
+ADDIND     34.00  32    1.06    1.06  B4
+ADDDEP     34.00  32    1.06    1.06  84
+ADDMOV     34.00  32    1.06    1.06  DF
+ADDLD      34.00  32    1.06    1.06  39
+LDUSE      34.00  32    1.06    1.06  43
+LDUSE1     50.00  48    1.04    1.04  D7
+SHAD       34.00  32    1.06    1.06  DA
+MULL       18.00  16    1.12    1.12  60
+MULLDEP    18.00   8    2.25    2.25  F6
+DMULS      18.00  16    1.12    1.12  B5
+MACW       12.00   8    1.50    1.50  E3
+TSTBT      50.00  16    3.12    3.12  69
+BTTAKEN    50.00  16    3.12    3.12  DB
+BFSDS      66.00  16    4.12    4.12  2B
+BRA        50.00  16    3.12    3.12  FF
+BSRRTS     34.00   8    4.25    4.25  B5
+JSRRTS     34.00   8    4.25    4.25  AD
+BRAF       34.00  16    2.12    2.12  B7
+SRSWAP     18.00   8    2.25    2.25  61
+PMC 1  PMC CYC PER TMU TICK  15.9998  DB
+---- page 9 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  9/13
+SH-4 FPU SINGLE PRECISION
+NAME      CYC/IT   U  MIN/OP  MED/OP
+FADDDEP    34.00  32    1.06    1.06  FE
+FADDIND    34.00  32    1.06    1.06  2E
+FMULDEP    34.00  32    1.06    1.06  61
+FMULIND    34.00  32    1.06    1.06  91
+FMACDEP    34.00  32    1.06    1.06  2C
+FMACIND    34.00  32    1.06    1.06  5C
+FDIVDEP    10.00   8    1.25    1.25  CD
+FDIVIND    10.00   8    1.25    1.25  9D
+FDIVOVL    19.00   1   19.00   19.00  65
+FSQRDEP    10.00   8    1.25    1.25  EA
+FIPRDEP    18.00  16    1.12    1.12  7E
+FIPRIND    18.00  16    1.12    1.12  AE
+FTRVDEP    10.00   8    1.25    1.25  86
+FTRVIND    10.00   8    1.25    1.25  56
+FSCA       10.00   8    1.25    1.25  D4
+FSRRDEP    18.00  16    1.12    1.12  46
+FSRRIND    18.00  16    1.12    1.12  76
+FMOVRR     34.00  32    1.06    1.06  A4
+FLTTRC     34.00   8    4.25    4.25  5C
+FCMPBT     50.00  16    3.12    3.12  5E
+PMC 1  PMC CYC PER TMU TICK  15.9997  DA
+---- page 10 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE 10/13
+FPU DOUBLE, FMOV, TRAPA, IRQ
+NAME      CYC/IT   U  MIN/OP  MED/OP
+DADDDEP    18.00  16    1.12    1.12  36
+DADDIND    18.00  16    1.12    1.12  66
+DMULDEP    18.00  16    1.12    1.12  99
+DMULIND    18.00  16    1.12    1.12  C9
+DDIVDEP     6.00   4    1.50    1.50  8A
+DSQRDEP     6.00   4    1.50    1.50  CD
+FCNVSD     18.00   8    2.25    2.25  45
+FMOV64     34.00  32    1.06    1.06  66
+FMOV64L    18.00  16    1.12    1.12  E8
+FMOV64S    18.00  16    1.12    1.12  01
+FMOV32L    18.00  16    1.12    1.12  89
+FSCHG      18.00  16    1.12    1.12  53
+FRCHG      18.00  16    1.12    1.12  92
+LDSFPSC    10.00   8    1.25    1.25  5E
+TRAPA      10.00   8    1.25    1.25  DD
+IRQBASE    34.00  32    1.06    1.06  D9
+IRQTMU1    34.00  32    1.06    1.06  75
+IRQ     0 CYC/IRQ   +0.00 TRAP      0 78
+PMC 1  PMC CYC PER TMU TICK  15.9999  DC
+---- page 11 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE 11/13
+ARM7 KERNELS (512 CYC PER SAMPLE)
+NAME    SAMPLS   CYC/IT IN   CPI   MS
+LOOP      1500     4.00  2  2.00   40 68
+ALU16     1500    20.00 18  1.11   40 DD
+LDR8      1498    27.99 10  2.79   40 42
+STR8      1500    20.00 10  2.00   40 3C
+LDM2X8    1500    24.00  4  6.00   40 7D
+STM2X8    1500    24.00  4  6.00   40 E6
+MUL8      1498    27.99 10  2.79   40 8C
+REGRD8     437    27.96 10  2.79   10 BC
+REGWR8     312    19.96 10  1.99   10 13
+CALL4     1498    27.99 10  2.79   40 4A
+RESET CPSR 000000D3 BOOTS   1/ 16     7A
+RESET R13 00000000 R14 00000000       70
+SAMPLS 0 = NO ANSWER IN 3 S
+---- page 12 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE 12/13
+ARM7 UNDER SH-4 LOAD, FIQ
+NAME    SAMPLS   CYC/IT    FIQS    MS
+SH4 RD    1500    20.00       0    33 75
+SH4 WR    1500    20.00       0    34 9F
+SH4 REG   1500    20.00       0    34 1A
+64 CH     1500    20.00       0    40 43
+FIQ TA    1500    20.00      23    40 8E
+FIQ SMP   1539    20.52    1539    40 C1
+ALU16 KERNEL; COMPARE ARM1 ROW ALU16
+---- page 13 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE 13/13
+G2 NO-WAIT, DMA, TA (RISKY)
+NAME      CYC/IT   U  MIN/OP  MED/OP
+AICAWR     10.03   8    1.25    1.25  A7
+ARAMWR     18.03   8    2.25    2.25  84
+ARAMW1     67.03   1   67.03   67.03  38
+TEST       CYCLES   CYC/B    MB/S OK
+G2 TO      262165   4.000   49.86 Y1  91
+G2 FROM    262165   4.000   49.86 Y1  40
+CH2 TEX     34786   0.132 1503.33 Y1  27
+TA SQ      163890   0.625  319.08 Y1  02
+TA DMA      34908   0.133 1498.08 Y1  8E
+TA STR  ######### #######    0.01 T1  A0
+STUCK ON RUNNING: PHOTO + REPORT ROW
+PMC 1  PMC CYC PER TMU TICK  15.9965  7B
+
+==== Flycast (flycast_run2.py; fast build: 2 s clock, NO_TRAPA=1) ====
+---- page 1 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  1/13
+CLOCK: CPU, TMU0, VBLANK VS AICA RTC
+RTC START 90B55E7E  SECONDS   2       7C
+EDGES   2  JUMPS   0  GLITCH   0      14
+TK/S MIN 12499984 MAX 12500013        29
+VBLANKS   120  SPAN   24814299        3D
+TMU TICKS TOTAL   24999997            AA
+TMU TICKS PER RTC S 12499998.5        81
+TMU ERROR VS RTC     -0.1 PPM         6F
+VBLANK HZ BY RTC    59.9452           68
+VBLANK HZ BY TMU    59.9452           4D
+CPU CYCLES PER RTC S          0       36
+CPU CYCLES PER TMU TICK   0.0000      CF
+CABLE 0 VGA  STATUS 0 CCR 0101        D3
+PMC RUNS 0 (0: CYCLES = TMU X 16)     E8
+CLOCK TEST DONE
+
+---- page 2 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  2/13
+AICA DSP REDO 1/3: HW VS OUR MODEL
+ID NAME             HW   OURS M
+ 0 MUL 0.5      004800 002000 X       33
+ 1 OVF+ SH0     005FFC 007FFF X       3D
+ 2 OVF+ SH1     0057FC 007FFF X       8C
+ 3 OVF+ SH2     0057FC 00FFDC X       5C
+ 4 OVF+ SH3     005FFC 00FFEE X       4C
+ 5 MID SH0      001233 001232 X       EF
+ 6 MID SH1      000A33 002465 X       DC
+ 7 MID SH2      000A33 002465 X       DA
+ 8 MID SH3      001233 001232 X       E9
+ 9 OVF- SH0     008000 008000 =       39
+10 OVF- SH2     004FFF 000023 X       35
+11 NEGB TMP     001A14 00E91A X       BC
+12 ZERO         002234 00048D X       DE
+13 YSEL2        005A34 000918 X       EC
+14 YSEL3        005500 000D00 X       B5
+15 FRC SH0      005A30 000918 X       F7
+16 FLT W BIG    001233 001119 X       3D
+17 FLT W SML    006146 006123 X       7C
+18 FLT W NEG    00C800 009000 X       2C
+19 FLT R        00BDAB 00FF5A X       BD
+---- page 3 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  3/13
+AICA DSP REDO 2/3
+ID NAME             HW   OURS M
+20 ADRS INP     00DDA6 00B000 X       2C
+21 ITP ADR      008800 00D000 X       23
+22 ITP ADR+1    009800 00C000 X       9C
+23 ITP FRC      004E00 002000 X       F6
+24 RING SAME    00600C 000000 X       93
+25 RING DLY     00600C 000004 X       A9
+26 TEMP DLY     00E7FC 00FFFC X       B3
+27 MIXS2        008800 00C080 X       5D
+28 MIXS3 OVF    008000 000202 X       73
+29 MIXS4 L13    009000 00E040 X       A2
+30 MIXS5 TL     009000 00E040 X       E1
+31 EXTS0        006000 000000 X       7E
+32 EFREG0       000020 002000 X       60
+33 MIXS2 REG    040000 03F800 X       E6
+34 MIXS3 REG    0FFFE0 0FDFE0 X       5B
+35 MEMS3 FLT R  00A550 00A550 =       68
+36 MEMS8 ADRS   000A5A 500000 X       05
+37 MEMS9 ITP    400000 300000 X       91
+38 MEMS10 ITP1  100000 400000 X       CF
+39 MEMS11 SAME  008DF0 675C00 X       69
+---- page 4 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  4/13
+AICA DSP REDO 3/3, MEMS, STRAY
+ID NAME             HW   OURS M
+40 MEMS12 DLY   008DF0 675800 X       68
+41 ACC KEEP     006000 001000 X       B6
+42 ZERO INS     006000 000000 X       F6
+43 EVEN MWT     005A5A 002000 X       71
+44 EVEN MRD     006000 00EDCC X       3A
+45 MRD+1 IWT    006000 000000 X       BC
+46 MRD+2 IWT    00E001 008001 X       B1
+47 MRD+3 IWT    006000 00EDCC X       9D
+48 MRD+4 IWT    00C800 00C000 X       F4
+49 MEMS13 EVEN  000000 123400 X       F7
+50 MEMS14 +1    000000 000000 =       DB
+51 MEMS15 +2    0007FF 7FFF00 X       DD
+52 MEMS16 +3    000000 123400 X       AE
+53 MEMS17 +4    004000 400000 X       55
+STRAY      0 FIRST 000000 EXP    0    3C
+---- page 5 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  5/13
+MEMORY READS (CPU CYCLES)
+NAME      CYC/IT   U  MIN/OP  MED/OP
+MEASOVH   112.00   1  112.00  112.00  F6
+EMPTYLP     8.00   1    8.00    8.00  96
+LDHIT      64.00   8    8.00    8.00  AF
+LDMISS     72.00   8    9.00    9.00  43
+LDSEQ      64.00   8    8.00    8.00  7B
+PREFLD     72.00   8    9.00    9.00  6A
+LDP2       64.01   8    8.00    8.00  ED
+VR32LD     64.02   8    8.00    8.00  C5
+VR64LD     64.02   8    8.00    8.00  24
+VR64LDD    64.03   8    8.00    8.00  E3
+PVRRD      64.04   8    8.00    8.00  2E
+SBRD       64.04   8    8.00    8.00  71
+G2FIFO     64.04   8    8.00    8.00  47
+AICARD     64.37   8    8.04    8.05  51
+ARAMRD     64.37   8    8.04    8.05  E8
+ARAMRDW    64.37   8    8.04    8.05  41
+TMURD      64.02   8    8.00    8.00  E0
+PMCRD      64.02   8    8.00    8.00  CA
+OCRAMLD    64.00   8    8.00    8.00  16
+PMC 0  PMC CYC PER TMU TICK   0.0000  6B
+---- page 6 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  6/13
+MEMORY WRITES, STORE QUEUES
+NAME      CYC/IT   U  MIN/OP  MED/OP
+STHITWT    64.00   8    8.00    8.00  83
+STHITCB    64.00   8    8.00    8.00  85
+STSEQWT    72.00   8    9.00    9.00  2A
+CBMISS     72.00   8    9.00    9.00  6A
+STP2       72.01   8    9.00    9.00  B1
+STP2ALU    64.00   1   64.00   64.00  68
+ALU8REF    72.00   1   72.00   72.00  C3
+VR32ST     72.02   8    9.00    9.00  C9
+VR64ST     72.02   8    9.00    9.00  28
+VR64STD    72.03   8    9.00    9.00  B5
+SQVR32     80.03   1   80.03   80.03  B1
+SQVR64     80.03   1   80.03   80.03  10
+SQRAM      80.03   1   80.03   80.03  18
+PVRWR      64.05   8    8.00    8.00  36
+SBWR       64.05   8    8.00    8.00  79
+AICAWRW   136.43   8   17.05   17.06  8A
+ARAMWRW   168.43   8   21.05   21.06  20
+OCRAMST    64.00   8    8.00    8.00  3F
+PMC 0  PMC CYC PER TMU TICK   0.0000  6B
+---- page 7 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  7/13
+CACHE, CODE FETCH, MEMCPY
+NAME      CYC/IT   U  MIN/OP  MED/OP
+IC2K     8224.31  64  128.50  128.50  5F
+IC16K   65570.50 512  128.06  128.06  2A
+MCPYPL    136.00   1  136.00  136.00  10
+MCPYMCA   144.00   1  144.00  144.00  42
+OCBWB      24.01   1   24.01   24.01  FD
+OCBI       24.01   1   24.01   24.01  DF
+TASB      328.02   8   41.00   41.00  25
+LDUSEP2    72.02   8    9.00    9.00  5E
+PMC 0  PMC CYC PER TMU TICK   0.0000  6B
+---- page 8 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  8/13
+SH-4 INTEGER PIPELINE
+NAME      CYC/IT   U  MIN/OP  MED/OP
+NOP32     136.00  32    4.25    4.25  01
+ADDIND    264.00  32    8.25    8.25  AD
+ADDDEP    264.00  32    8.25    8.25  DD
+ADDMOV    136.00  32    4.25    4.25  86
+ADDLD     136.00  32    4.25    4.25  6C
+LDUSE     136.00  32    4.25    4.25  A2
+LDUSE1    264.00  48    5.50    5.50  4C
+SHAD      264.00  32    8.25    8.25  47
+MULL      264.00  16   16.50   16.50  CB
+MULLDEP   200.00   8   25.00   25.00  F5
+DMULS     264.00  16   16.50   16.50  56
+MACW      144.00   8   18.00   18.00  D3
+TSTBT     200.00  16   12.50   12.50  A8
+BTTAKEN   200.00  16   12.50   12.50  F6
+BFSDS     264.00  16   16.50   16.50  81
+BRA       200.00  16   12.50   12.50  52
+BSRRTS    264.00   8   33.00   33.00  6A
+JSRRTS    392.00   8   49.00   49.00  6E
+BRAF      392.00  16   24.50   24.50  1C
+SRSWAP    392.00   8   49.00   49.00  C4
+PMC 0  PMC CYC PER TMU TICK   0.0000  6B
+---- page 9 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE  9/13
+SH-4 FPU SINGLE PRECISION
+NAME      CYC/IT   U  MIN/OP  MED/OP
+FADDDEP   256.01  32    8.00    8.00  5B
+FADDIND   256.01  32    8.00    8.00  2B
+FMULDEP   256.01  32    8.00    8.00  58
+FMULIND   256.01  32    8.00    8.00  28
+FMACDEP   256.01  32    8.00    8.00  ED
+FMACIND   256.01  32    8.00    8.00  BD
+FDIVDEP    64.05   8    8.00    8.00  33
+FDIVIND    64.05   8    8.00    8.00  03
+FDIVOVL   136.05   1  136.05  136.05  76
+FSQRDEP    64.05   8    8.00    8.00  50
+FIPRDEP   128.01  16    8.00    8.00  F3
+FIPRIND   128.01  16    8.00    8.00  C3
+FTRVDEP    64.02   8    8.00    8.00  8F
+FTRVIND    64.02   8    8.00    8.00  5F
+FSCA       64.00   8    8.00    8.00  9F
+FSRRDEP   128.01  16    8.00    8.00  2B
+FSRRIND   128.01  16    8.00    8.00  FB
+FMOVRR    256.01  32    8.00    8.00  75
+FLTTRC    136.00   8   17.00   17.00  87
+FCMPBT    200.01  16   12.50   12.50  14
+PMC 0  PMC CYC PER TMU TICK   0.0000  6B
+---- page 10 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE 10/13
+FPU DOUBLE, FMOV, TRAPA, IRQ
+NAME      CYC/IT   U  MIN/OP  MED/OP
+DADDDEP   128.02  16    8.00    8.00  FC
+DADDIND   128.02  16    8.00    8.00  CC
+DMULDEP   128.02  16    8.00    8.00  F9
+DMULIND   128.02  16    8.00    8.00  C9
+DDIVDEP    32.09   4    8.02    8.02  CE
+DSQRDEP    32.09   4    8.02    8.02  EB
+FCNVSD    128.02   8   16.00   16.00  89
+FMOV64    256.00  32    8.00    8.00  32
+FMOV64L   128.00  16    8.00    8.00  08
+FMOV64S   128.00  16    8.00    8.00  0F
+FMOV32L   128.00  16    8.00    8.00  87
+FSCHG     128.00  16    8.00    8.00  FD
+FRCHG     128.00  16    8.00    8.00  9E
+LDSFPSC    72.00   8    9.00    9.00  04
+TRAPA      40.02   8    5.00    5.00  EA
+IRQBASE   264.00  32    8.25    8.25  28
+IRQTMU1   277.42  32    8.66    8.66  A2
+IRQ 18327 CYC/IRQ  +96.02 TRAP      0 9E
+PMC 0  PMC CYC PER TMU TICK   0.0000  6B
+---- page 11 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE 11/13
+ARM7 KERNELS (512 CYC PER SAMPLE)
+NAME    SAMPLS   CYC/IT IN   CPI   MS
+LOOP      5625    15.00  2  7.50  130 AC
+ALU16     8325   111.00 18  6.16  190 DA
+LDR8      5084    95.00 10  9.50  120 A3
+STR8      6525    87.00 10  8.70  150 B8
+LDM2X8    3938    63.00  4 15.75   90 B4
+STM2X8    3938    63.00  4 15.75   90 6B
+MUL8      4228    79.00 10  7.90  100 50
+REGRD8    1484    94.97 10  9.49   40 F5
+REGWR8    1359    86.97 10  8.69   40 33
+CALL4     4656    87.00 10  8.70  110 6C
+RESET CPSR 00000053 BOOTS   1/ 16     2B
+RESET R13 03007F00 R14 00000000       3E
+SAMPLS 0 = NO ANSWER IN 3 S
+---- page 12 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE 12/13
+ARM7 UNDER SH-4 LOAD, FIQ
+NAME    SAMPLS   CYC/IT    FIQS    MS
+SH4 RD    8325   111.00       0   188 6D
+SH4 WR    8325   111.00       0   188 56
+SH4 REG   8326   111.01       0   188 53
+64 CH     8325   111.00       0   190 B6
+FIQ TA       0     0.00       0  3000 7A
+FIQ SMP      0     0.00       0  3000 E7
+ALU16 KERNEL; COMPARE ARM1 ROW ALU16
+---- page 13 ----
+ILLBLEED HW PROBE 4  V4.000  PAGE 13/13
+G2 NO-WAIT, DMA, TA (RISKY)
+NAME      CYC/IT   U  MIN/OP  MED/OP
+AICAWR     64.43   8    8.05    8.05  00
+ARAMWR     72.43   8    9.05    9.05  72
+ARAMW1    520.43   1  520.43  520.43  94
+TEST       CYCLES   CYC/B    MB/S OK
+G2 TO      262416   4.004   49.82 Y1  32
+G2 FROM    262416   4.004   49.82 Y1  E1
+CH2 TEX       256   0.000 ####### Y1  E2
+TA SQ     1180016   4.501   44.31 Y1  1A
+TA DMA       1152   0.004 ####### Y1  0D
+TA STR  ######### #######    0.01 T1  A0
+STUCK ON RUNNING: PHOTO + REPORT ROW
+PMC 0  PMC CYC PER TMU TICK   0.0000  6B

@@ -1,0 +1,20 @@
+# D2 (USA): the photo viewfinder with "First-person look (right stick)" off
+# (cam1p_freelook = 0; test d2_viewfinder_off, the state of d2_viewfinder,
+# which starts at yaw -8, the clamp): the right stick leaves the view alone,
+# the left stick turns it as the game does.
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 & 0x80000 3000
+wait-mem32 0x8C4AD028 == 3 600
+wait-mem32 0x8C4AD02C == 0 600
++10 -
+wait-memf 0x8C4AD0DC <= -7.99 4
+log the right stick left: nothing
++0 - 30 rstick=-1,0
+wait 0
+wait-memf 0x8C4AD0DC <= -7.99 4
+log the left stick left: the game's own turn
++0 - 30 x=-1
+wait 0
+wait-memf 0x8C4AD0DC >= 7.99 4
++0 - 1
+exit

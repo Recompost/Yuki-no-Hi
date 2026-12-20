@@ -1,0 +1,59 @@
+# Copyrighted game data: never commit
+extracted/
+*.bin
+*.BIN
+*.elf
+*.gdi
+*.cue
+
+# Third-party reference clones (see README)
+reference/
+
+# Ghidra project
+ghidra/*.gpr
+ghidra/*.rep/
+ghidra/*.lock*
+
+# Build (generated C is derived from the game binary: never commit)
+build/
+build-*/
+out/
+__pycache__/
+# release packages (tools/make_release.py)
+dist/
+
+# Differential test scratch output
+tests/difftest/build/
+interp_entries.txt
+*.rlist
+
+test_ta_frame.bmp
+illbleed_pipelines.bin
+
+.claude/settings.local.json
+
+# game-derived: disc images and save states (contain game memory)
+*.chd
+*.cdi
+*.iso
+*.raw
+*.ilbstate
+
+
+# local analysis output with names from other projects' symbol files (no licence):
+# regenerate with tools/sigmatch.py from your own checkout (docs/DEVELOPING.md)
+analysis/local/
+
+# local player test data (save states, VMU, logs): never committed
+testdata/
+
+# game icons made from your own disc (YukiNoHi.exe --write-icon, tools/d2_package.py):
+# game art, never committed (setup.ico is the project's own installer icon)
+*.ico
+!tools/setup/setup.ico
+
+
+# PGO profiles (tools/pgo_build.py): made by running the game on your disc, so game-derived;
+# never committed, like the generated C (keep them beside your build folders)
+*.profdata
+*.profraw

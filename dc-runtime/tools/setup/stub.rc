@@ -1,0 +1,5 @@
+/* STILLBLEED.exe: visual styles (common controls 6) and DPI awareness */
+1 24 "stub.manifest"
+/* the setup/launcher icon (the window and the exe; owner's artwork, background
+ * made transparent; source tools/setup/setup_icon.png).  Not game-derived. */
+1 ICON "setup.ico"

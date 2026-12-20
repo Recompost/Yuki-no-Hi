@@ -1,0 +1,3 @@
+# Extra entry points of D2's ARM7 sound driver (DOLPHIN.DRV, sound-RAM
+# addresses) for recomp/arm7_recomp.py (format: config/arm7_entries.txt).
+# Collect with ILLBLEED_ARM7_COVERAGE=<file>.  Addresses only; one per line.

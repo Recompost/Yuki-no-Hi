@@ -1,0 +1,31 @@
+#version 450
+// Console dither (pvr_vk.c pvr_vk_present; hostopt.h dither; not Illbleed):
+// the presented picture as the console's 16-bit framebuffer shows it, in place
+// on the presenter's copy of a slot.  The same arithmetic as pvr_render.c
+// pvr_present_dither: each 8-bit channel gets (M[y & 3][x & 3] << (8 - n)) >> 4
+// added, saturates, is truncated to its n bits and expanded back by bit
+// replication; x and y are native pixels (scale x scale host pixels each, the
+// widescreen columns continuing the 4:3 picture's pattern).  Alpha is kept.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0, rgba8) uniform image2D img;
+// size, scale, pad (columns per side), mode (FB_W_CTRL pack mode 0..3)
+layout(push_constant) uniform P { uvec2 size; uint scale; uint pad; uint mode; } p;
+
+const uint M[16] = uint[16](5u, 13u, 7u, 15u, 9u, 1u, 11u, 3u, 6u, 14u, 4u, 12u, 10u, 2u, 8u, 0u);
+
+float dq8(float c, uint bits, uint m) {
+    uint v = uint(clamp(c * 255.0 + 0.5, 0.0, 255.0)) + ((m << (8u - bits)) >> 4u);
+    uint e = (min(v, 255u) >> (8u - bits)) << (8u - bits);
+    return float(e | (e >> bits)) / 255.0;
+}
+
+void main() {
+    uvec2 o = gl_GlobalInvocationID.xy;
+    if (o.x >= p.size.x || o.y >= p.size.y) return;
+    int q = int(o.x) - int(p.pad), s = int(p.scale);
+    int nx = q >= 0 ? q / s : (q - s + 1) / s;
+    uint m = M[((o.y / p.scale) & 3u) * 4u + (uint(nx) & 3u)];
+    uint rb = p.mode == 2u ? 4u : 5u, gb = p.mode == 2u ? 4u : p.mode == 1u ? 6u : 5u;
+    vec4 c = imageLoad(img, ivec2(o));
+    imageStore(img, ivec2(o), vec4(dq8(c.r, rb, m), dq8(c.g, gb, m), dq8(c.b, rb, m), c.a));
+}

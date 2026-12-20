@@ -1,0 +1,4 @@
+# D2's ARM7 sound driver, relative to extracted/files/ (the same file on all
+# four discs; CMakeLists.txt ARM7_DRIVER: a driver of another name fails the
+# configure, so a D2 build can no longer pick Illbleed's MANATEE.DRV)
+DOLPHIN.DRV

@@ -1,0 +1,24 @@
+# D2 (USA): LB opens the map in the cabin (hostopt lb_map, Enhanced; d2_game.c
+# "The map from LB"; test d2_lb_map_cabin: the golden route to the cabin, then
+# this, with ILLBLEED_PRESET=enhanced).  LB: the status screen's map, by the
+# game's own Start (the cabin's Start check), MAP shelf and A; one B: back to
+# play.  Then LB with the status screen already open (Start): nothing of
+# LB's; B closes the screen.
+#   0x8C3C70BC  the status screen: 1 while open
+#   0x8C3C7130  its page: 0x40 the map
+log LB in the cabin
++30 LB 6
+wait-mem32 0x8C3C70BC == 1 120
+wait-mem16 0x8C3C7130 == 0x40 600
++120 -
++0 B 6
+wait-mem32 0x8C3C70BC == 0 300
++60 -
+log Start, then LB on the open status screen
++0 START 8
+wait-mem32 0x8C3C70BC == 1 120
++150 LB 6
++60 B 8
+wait-mem32 0x8C3C70BC == 0 300
++60 -
+exit

@@ -1,0 +1,68 @@
+Probe disc 3 (ILLBLEED RECOMP HW PROBE 3, T0000IRR, V3.000) on real hardware, 2026-12-06
+Console: user's Dreamcast, VGA (Retro-Bit adapter), GDEMU-type drive, openMenu.
+Transcribed from the photos (originals: <photos>, not in the repo).
+
+Page 1
+ID TEST      RES  HASH      WRONG BLKS
+ 0 FSCA_RN   PASS F830735F      0    0
+ 1 FSCA_RZ   PASS F55D36F7      0    0
+ 2 RRA14_RN  PASS 358F5695      0    0
+ 3 RRA14_RZ  PASS 42810865      0    0
+ 4 RRAALL_RN PASS EDD0EDA1      0    0
+ 5 RRAALL_RZ PASS 70192490      0    0
+ 6 FIPR_RN   PASS 87C8E20C      0    0
+ 7 FIPR_RZ   PASS AA595BF2      0    0
+ 8 FIPR0_RN  PASS 2826D280      0    0
+ 9 FIPR0_RZ  PASS B65EEE5A      0    0
+10 FTRV_RN   PASS 24A63CA8      0    0
+11 FTRV_RZ   PASS 0B1F0814      0    0
+12 SPECIAL   FAIL 4FB85DD8      1
+13 BASIC_RN  PASS D610509F      0    0
+14 BASIC_RZ  PASS 510C6728      0    0
+15 EDGE      FAIL 461F00C2      2
+PASS 14  FAIL  2  FPU TRAPS 0
+
+Page 3
+12 SPECIAL   WORD 256: IN 00000100 HW 00800000 EX 00000000
+15 EDGE      WORD   1: IN 00000001 HW 00800000 EX 00000000
+PLAIN OPS, WRONG IN FIRST 2048 SETS: all 0 (RN and RZ: ADD SUB MUL DIV SQR FMA FLT TRC)
+
+Page 4 (SPECIAL wrong words, 1 in all)
+W 256 HW 00800000 EX 00000000
+
+Page 5 (EDGE, DN=1, wrong words, 2 in all)
+W   1 HW 00800000 EX 00000000
+W  25 HW 00800000 EX 00000000
+
+Page 6 (clock)
+RTC START 5BFC892F  SECONDS 20
+EDGES 20  JUMPS 0  GLITCH 0
+TK/S MIN 12468378 MAX 12468408
+VBLANKS 1198  SPAN 249000329
+TMU TICKS TOTAL 249367920
+TMU TICKS PER RTC S 12468396.0
+TMU ERROR VS RTC -2528.3 PPM
+VBLANK HZ BY RTC 59.9383
+VBLANK HZ BY TMU 60.0902
+CPU CYCLES PER RTC S 199494333
+CPU CYCLES PER TMU TICK 15.9999
+CABLE 0 VGA  STATUS 0  CCR 0101
+
+What the three wrong words are (probe3_special_index.txt / probe3_edge_index.txt)
+- SPECIAL word 256 = case 94, FTRV, FPSCR 00040000 (RN, DN=1), vector
+  (3F7FFFFF, 00000002, 3F800000, BF800000), matrix 1, row 1 (XF1 00800000,
+  XF5 3F000000, XF9 0, XF13 80000000): exact sum 3F7FFFFF * 00800000 =
+  (2^24 - 1) * 2^-150 (the 00000002 term is a DN=1 zero). Hardware 00800000,
+  model 0. The FPSCR word of the case (259) matched.
+- EDGE word 1: FMUL 3F7FFFFF * 00800000, RN, DN=1: the same exact value.
+  Hardware 00800000, our runtime (SSE FTZ) 0.
+- EDGE word 25: FDIV 00FFFFFF / 40000000, RN, DN=1: the same exact value.
+  Hardware 00800000, runtime 0.
+- The RZ copies (EDGE words 54, 78) and 00800000 * 0.5 = 2^-127 (word 0) were
+  0 on hardware too.
+=> With DN = 1 the SH-4 rounds a result below 2^-126 at the denormal position
+   (IEEE gradual underflow, round to nearest even: 0x007FFFFF.8 -> 0x00800000)
+   and flushes it to zero only if it is still denormal. The exact value here
+   has a 24-bit significand, so rounding to 24 bits with an unbounded exponent
+   would NOT round up: the rounding is at the denormal position. SSE FTZ (and
+   the model's DN=1 path) flush before rounding.

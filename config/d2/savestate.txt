@@ -1,0 +1,31 @@
+# D2 save-state safe points (recomp.py --game d2 --savestate; runtime/src/savestate.c,
+# the format is in config/savestate.txt).
+#
+# Main loop (0x8C010EE4, verified with a resume-all build and ILLBLEED_SS_PROBE):
+#   loop { 0x8C09E93A(); *0x8C2D0E08 = r0; r0 = 0x8C010D12(); if (r0 >= 0) njWaitVSync(); }
+# Chain at the safe point: host main -> 0x8C010000 -> 0x8C076600 (C start-up)
+# -> 0x8C010EE4 (main loop) -> 0x8C010D12 (the per-frame function).
+point  0x8C010D12   # per-frame function: the game modes' work for one frame
+resume 0x8C010000   # boot entry: calls the C start-up
+resume 0x8C076600   # C start-up: calls main
+resume 0x8C010EE4   # main loop: calls the per-frame function and njWaitVSync
+# Fibers parked at a save are rebuilt the same way.  SHC setjmp and the
+# Shinobi fiber switches:
+resume-callers 0x8C062BA4  # setjmp
+resume-callers 0x8C1B3650  # syFbrSwitchToFiber; HLE, fiber.c
+resume-callers 0x8C1B3690  # syFbrSwitchToFiber2; HLE, fiber.c
+# D2's worker tasks: eight entries 0x8C112314..0x8C112384 (seven 2-byte stubs
+# that load the task number, then one shared state machine) started as host
+# fibers by a longjmp to a fresh context.  Their jobs (called through
+# pointers) wait in 0x8C1E00BC, which calls setjmp from code below its own
+# entry (0x8C1E00A4, reached by a branch back); the main loop longjmps back
+# into them.  Everything they run is resumable.
+resume-callees 0x8C112314 0x8C112318 0x8C11231C 0x8C112320 0x8C112324 0x8C112328 0x8C11232C 0x8C112384
+resume 0x8C1E00BC
+# The middleware idle fiber (mwMngIdleThread) is switched away from by the
+# vblank interrupt wherever it polls; everything it runs is resumable,
+# including the servers it calls through pointers (all seen on its chain with
+# the probe: ADX/GD file servers and the sound server).
+resume-callees 0x8C106260  # mwMngIdleThread
+resume-callees 0x8C106230 0x8C10CB20 0x8C09E93A 0x8C09E94A 0x8C05EE44 0x8C05EFB4
+resume-callees 0x8C1AB228 0x8C1AB6A8 0x8C1A8A3C

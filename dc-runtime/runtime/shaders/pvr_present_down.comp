@@ -1,0 +1,34 @@
+#version 450
+// Presentation downscale (pvr_vk.c presenter): the picture (src, the
+// internal resolution, possibly SSAA) reduced to the size it is shown at with
+// an area filter: each output pixel is the average of the source texels its
+// footprint covers, weighted by the covered fraction of each.  Unlike a
+// bilinear blit (four texels whatever the ratio), every source texel counts
+// once, so 4K output from 2400 lines (auto scale 5) or a 2x SSAA picture
+// keeps thin lines and does not shimmer.  Averaged in the stored (sRGB-
+// encoded) values, like the hardware MSAA resolve and the native reduction.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform sampler2D src;
+layout(set = 0, binding = 1, rgba8) uniform writeonly image2D dst;
+layout(push_constant) uniform P { uvec2 srcSize; uvec2 dstSize; } p;
+
+void main() {
+    uvec2 o = gl_GlobalInvocationID.xy;
+    if (o.x >= p.dstSize.x || o.y >= p.dstSize.y) return;
+    vec2 sc = vec2(p.srcSize) / vec2(p.dstSize);
+    vec2 a = vec2(o) * sc, b = a + sc;
+    ivec2 i0 = ivec2(floor(a)), i1 = min(ivec2(ceil(b)) - 1, ivec2(p.srcSize) - 1);
+    vec4 acc = vec4(0.0);
+    float wsum = 0.0;
+    for (int y = i0.y; y <= i1.y; y++) {
+        float wy = min(b.y, float(y + 1)) - max(a.y, float(y));
+        if (wy <= 0.0) continue;
+        for (int x = i0.x; x <= i1.x; x++) {
+            float wx = min(b.x, float(x + 1)) - max(a.x, float(x));
+            if (wx <= 0.0) continue;
+            acc += texelFetch(src, ivec2(x, y), 0) * (wx * wy);
+            wsum += wx * wy;
+        }
+    }
+    imageStore(dst, ivec2(o), wsum > 0.0 ? acc / wsum : vec4(0.0));
+}

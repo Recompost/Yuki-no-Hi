@@ -1,0 +1,24 @@
+# D2 (USA): the final boss's dark phase fast-forwarded (d2_game.c boss_dark;
+# test d2_boss_dark_ff).  From a state as it starts (D2_BOSS_DARK_STATE): a
+# Start hold runs its opening wait and the voice, and stops where the game waits
+# for the player to use the COMPACT; a hold there starts nothing.
+#
+# Game-state words (findings skill d2.md "The final boss's dark phase"):
+#   0x8C688E40  the game's mode mask: 0x01 a fight (the whole dark phase)
+#   0x8C3C8250  the COMPACT's count (item 0x20), given as the voice starts
+#   0x8C688F18  the story bits S + 0xD8: 0x20 once the COMPACT was used
+#   0x8C4C1018  the event flags 0x20..0x3F: 0x02000000 in the dark phase
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0x1 3000
++60 -
+log the dark phase's opening wait
++10 START 30
+wait-mem32 0x8C3C8250 == 1 3000
+log the COMPACT is given
++9000 -
+hash waits
+log the voice is over: the player's wait
++10 START 30
++300 -
+log still waiting for the COMPACT
+exit

@@ -1,0 +1,55 @@
+# D2 (USA): the sight with the handgun, which the game holds on a target by
+# itself (runtime/src/d2_game.c aim_give, aim_handgun; test d2_handgun_aim).
+# From disc 4's opening boss (D2_DISC4_BOSS_STATE), which has several targets,
+# with the handgun taken from the weapon list.  Left alone, the sight is the
+# game's; the stick takes it and it stays where it is left; LB (X) chooses the
+# next target and gives it back, and a stick held through that takes nothing
+# until it is let go and pushed again.  The same for the mouse, whose push past
+# the border chooses the next target too.
+#
+#   0x8C4C54B4  the sight's x
+#   0x8C3C8130  the weapon in hand: 4 the handgun
+#   0x8C3C80C4  the menu: 4 weapons, 3 none (a fight)
+#   0x8C4FE0DC  the id of the target held
+loadstate start.ilbstate
++120 -
++0 R 6
+wait-mem32 0x8C3C80C4 == 4 60
++30 -
++0 LEFT 6
++20 -
++0 A 6
+wait-mem32 0x8C3C8130 == 4 60
++120 -
+log the game holds the sight on the boss
+wait-memf 0x8C4C54B4 > 300 2
+wait-memf 0x8C4C54B4 < 360 2
+wait-mem32 0x8C4FE0DC == 0x2548 2
+log the stick left: the border, and it stays; the target is still the same
++0 - 90 x=-1
++0 -
++60 -
+wait-memf 0x8C4C54B4 < 30 2
+wait-mem32 0x8C4FE0DC == 0x2548 2
+log LB, the stick held through it: the game holds the sight on the next target
++0 LB 6 x=-1
++0 - 200 x=-1
++0 - 20 x=-1
+wait-memf 0x8C4C54B4 > 200 2
+wait-mem32 0x8C4FE0DC == 0x251B 2
+log let go and pushed again: the border
++0 - 30
+wait 60
++0 - 90 x=-1
++0 -
++10 -
+wait-memf 0x8C4C54B4 < 30 2
+log the mouse to the right border and past it: the next target
++0 - 60 mouse=40,0
++0 -
++150 -
+wait-memf 0x8C4C54B4 > 200 2
+wait-memf 0x8C4C54B4 < 500 2
+wait-mem32 0x8C4FE0DC != 0x251B 2
+log done
+exit

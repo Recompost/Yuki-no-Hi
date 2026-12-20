@@ -1,0 +1,50 @@
+# D2 (USA) disc changes 1 -> 4 -> 1 by hand (ILLBLEED_AUTO_DISC=0; test
+# d2_disc_141): boot on disc 1, the title menu's Opening Movie asks for disc 4,
+# the tray is opened and disc 4 put in, the movie plays and is skipped (Start
+# held), back at the title Start Game asks for disc 1, which goes back in, and
+# the game starts on disc 1.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E44  the current disc (the state block *0x8C2D1244, +4)
+#   0x8C3C8098  the disc the change-disc screen asks for
+#   0x8C2D1214  the disc watcher's state (1: the tray is open)
+#   0x8C3C7CF8  the title's phase (0 PRESS START BUTTON, 1 the menu, 3 a movie)
+#   0x8C4ACD98  the movie player's status (2 playing)
+1500 START
+wait-mem32 0x8C688E44 == 1 600
+log on disc 1
++60 UP
++60 START
+log Opening Movie: the game asks for disc 4
+wait-mem32 0x8C3C8098 == 4 900
++120 -
+tray-open
+wait-mem32 0x8C2D1214 == 1 300
+log tray open seen (disc 4 wanted)
+wait 60
+disc 4
+wait-mem32 0x8C4ACD98 == 2 1800
+log the movie plays
+wait-mem32 0x8C688E44 == 4 60
+log on disc 4
++300 START 70
+wait-mem32 0x8C3C7CF8 == 0 900
+log back at the title
++60 START 8
+wait-mem32 0x8C3C7CF8 == 1 300
++60 DOWN
++60 START
+log Start Game: the game asks for disc 1
+wait-mem32 0x8C3C8098 == 1 900
++120 -
+tray-open
+wait-mem32 0x8C2D1214 == 1 300
+log tray open seen (disc 1 wanted)
+wait 60
+disc 1
+wait-mem32 0x8C2D1214 == 0 900
+wait-mem32 0x8C688E44 == 1 1200
+log back on disc 1
+hash disc141-on-disc1
++600 -
+exit

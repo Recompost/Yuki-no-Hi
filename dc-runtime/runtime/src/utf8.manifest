@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- illbleed.exe and stillbleed-setup.exe (runtime/src/utf8.rc): the process
+     code page is UTF-8 (Windows 10 1903+), so the narrow-path APIs (fopen,
+     CreateFileA, GetModuleFileNameA, ...) handle any folder or user name, not
+     only those in the system's ANSI code page (review M2).  Older Windows
+     ignore the element.  asInvoker as the linker's default manifest had.
+     DPI awareness stays with the code (pvr_display.c). -->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+    <security>
+      <requestedPrivileges>
+        <requestedExecutionLevel level="asInvoker" uiAccess="false"/>
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>

@@ -1,0 +1,5 @@
+# Settings in D2's accent (ctest d2_settings_accent): the overlay test draws
+# a Settings page at each frame dump (ILLBLEED_OVERLAY_TEST) and the theme
+# logs its accent once.  The game only needs to reach a few dumps.
++700 - 1
+exit 0

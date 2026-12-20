@@ -1,0 +1,12 @@
+# D2 (USA): d2_ending_rewind_ff.txt watched: the same movie on the same vblank
+loadstate start.ilbstate
+wait-mem32 0x8C688EFC == 9 3000
++40 -
+log the dates run back
++31 -
+wait-mem32 0x8C688E40 & 0x100000 1500
+log the movie starts
++100 -
+hash movie
++20 -
+exit

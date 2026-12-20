@@ -1,0 +1,31 @@
+# D2 (USA): the free camera keeps out of the ground (runtime/src/d2_game.c,
+# fc_sweep; test d2_free_camera_ground).  Same card as d2_free_camera
+# (D2_FREE_ROAM_CARD, copied by the test): Load Game, on foot outside the
+# Mountain Hut, freecam_mode hold.  The right stick pushes the camera down as
+# far as it goes, orbits it round her on the slope, and she walks with it
+# held down.  With ILLBLEED_D2_CAM_LOG=1 every frame drops a sphere at the
+# eye's x / z from far above it and logs "under the ground" if the eye is
+# less than 20 units over the ground there.
+#
+# Game-state words (findings skill d2.md, "Free camera"):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 2 on foot outdoors
+1500 START
++90 START 8
+log Load Game: the card in A1, file 1, Yes
++200 A 8
++200 A 8
++60 UP 6
++30 A 8
++150 A 8
+wait-mem32 0x8C688E40 == 2 3000
+log on foot outdoors
++120 -
++0 - 120 rstick=0,-1
+log the camera pushed down
++120 - 400 rstick=1,-1
+log orbit, held down
++400 - 120 y=-1 rstick=0,-1
+log walk, held down
++120 -
+wait-mem32 0x8C688E40 == 2 10
+exit

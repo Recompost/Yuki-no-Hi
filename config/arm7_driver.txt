@@ -1,0 +1,3 @@
+# Illbleed's ARM7 sound driver, relative to extracted/files/ (CMakeLists.txt
+# ARM7_DRIVER: a driver of another name fails the configure)
+AMAZON/MANATEE.DRV

@@ -1,0 +1,91 @@
+# D2 (USA): the first-person look's Enhanced controls (runtime/src/d2_game.c;
+# test d2_first_person: the golden route to the cabin, then this, with
+# ILLBLEED_PRESET=enhanced).  Y toggles the look; the right stick turns it
+# analog (half tilt turns it, where the game's own stick does nothing); R3
+# centres it; Y again leaves it; the right stick alone looks while held; a
+# latched look is let go when the status screen (Start) opens and does not
+# come back after it; the mouse turns the look while it is on.  The mouse
+# alone enters the look (0.6.2): it stays where the mouse left it, the item
+# menu opens over it and leaves it, a direction turns the view back to the
+# middle (and walks: d2_mouse_look_examine), Y ends it too.
+#
+# Game-state words (findings skill d2.md, "First-person look"):
+#   0x8C3C7BC0  the look flag (player context 0x8C3C7B2C + 0x94)
+#   0x8C3C7C04  the look's yaw, float degrees (+0xD8; right is negative)
+#   0x8C3C7C08  the look's pitch (+0xDC; up is positive)
+#   0x8C3E8D10  1 while the camera goes to the next view
+#   0x8C3C80C4  2 while the item menu is open
+log first-person look: Y toggles it on
++30 Y 8
+wait-mem32 0x8C3C7BC0 == 1 30
++120 -
+log still looking after Y was let go
+wait-mem32 0x8C3C7BC0 == 1 2
++0 - 30 rstick=0.5,0
+log the right stick at half tilt turns it
+wait-memf 0x8C3C7C04 < -3 40
++40 RS 6
++20 -
+log R3 centres it
+wait-memf 0x8C3C7C04 == 0 10
++10 - 40 rstick=0,-1
+wait-memf 0x8C3C7C08 > 10 60
++60 Y 8
+log Y again: off, the view eases back
+wait-mem32 0x8C3C7BC0 == 0 120
++30 - 40 rstick=-1,0
+log the right stick alone looks while it is held
+wait-memf 0x8C3C7C04 > 10 60
++60 -
+log ... and lets go after
+wait-mem32 0x8C3C7BC0 == 0 120
++30 Y 8
+wait-mem32 0x8C3C7BC0 == 1 30
++60 START 8
+log the status screen: the latched look is let go
++150 B 8
++200 -
+wait-mem32 0x8C3C7BC0 == 0 2
++100 -
+wait-mem32 0x8C3C7BC0 == 0 2
+log no look after the status screen
+log Y again, then the mouse turns the look: right, then up
++30 Y 8
+wait-mem32 0x8C3C7BC0 == 1 30
++0 - 30 mouse=20,0
+wait-memf 0x8C3C7C04 < -20 40
++0 - 30 mouse=0,-20
+wait-memf 0x8C3C7C08 > 20 40
+log the mouse turned the look
++30 Y 8
+wait-mem32 0x8C3C7BC0 == 0 60
++60 -
+wait-mem32 0x8C3C7BC0 == 0 2
+log the mouse alone enters the look and leaves it there
++0 - 20 mouse=-15,0
++200 -
+wait-mem32 0x8C3C7BC0 == 1 2
+wait-memf 0x8C3C7C04 > 10 2
+log the item menu over it
++0 - 4 keys=F
+wait-mem32 0x8C3C80C4 == 2 30
++40 - 4 keys=Q
+wait-mem32 0x8C3C80C4 == 0 30
++60 -
+wait-mem32 0x8C3C7BC0 == 1 2
+wait-memf 0x8C3C7C04 > 10 2
+log a tap of D: the look ends, back in the middle
++0 - 3 keys=D
+wait-mem32 0x8C3C7BC0 == 0 40
++30 -
+wait-mem32 0x8C3C7BC0 == 0 2
+wait-mem32 0x8C3E8D10 == 0 300
+log the mouse again, then Y ends it
++20 - 20 mouse=15,0
++30 -
+wait-mem32 0x8C3C7BC0 == 1 2
++0 - 4 keys=Tab
++60 -
+wait-mem32 0x8C3C7BC0 == 0 2
+log the mouse looks done
+exit

@@ -1,0 +1,61 @@
+# D2 (USA): the story's change from disc 2 to disc 3 the way a player meets
+# it (runtime/src/d2_game.c change_disc_screen; test d2_disc_change_23).
+# From a player's save state in the first-person view over the floor hatch
+# near the end of disc 2 (D2_DISC2END_STATE, with its memory card
+# D2_DISC2END_CARD; the test SKIPs without them, a player's state is never in
+# the repository).  Indoors the stick steps between the game's set views (up:
+# closer / forward, left: turn) and A examines what is in view: the hatch
+# (a scene: she opens it), the open hatch (she goes down the stairs), two
+# turns left and forward into the corridor (a scene), then A at the board at
+# its end: its scene, disc 2's last movie and the continue task, whose
+# change-disc screen asks for disc 3 and is hidden while the automatic swap
+# puts disc 3 in; disc 3's first scene starts.  About 15,000 vblanks from the
+# state (the player's own swap was at vblank 435652; here about 433,450).
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (S = *0x8C2D1244): 0x40 control
+#               indoors, 0x20 a scene, 0x8000 the continue task
+#   0x8C688E44  S+4, the current disc
+#   0x8C688E48  S+8, the area's number (0x10 here on disc 2)
+#   0x8C3C8098  the disc the change-disc screen asks for
+loadstate start.ilbstate
+wait-mem32 0x8C688E44 == 2 600
+wait-mem32 0x8C688E40 == 0x40 600
+log disc 2, in control over the hatch
++10 - 20 y=-1
++60 -
++10 A 6
+wait-mem32 0x8C688E40 & 0x20 300
+log the hatch's scene
+wait-mem32 0x8C688E40 == 0x40 4000
++20 -
++10 - 20 y=-1
++60 -
++10 A 6
+wait-mem32 0x8C688E40 & 0x20 300
+log down the stairs
+wait-mem32 0x8C688E40 == 0x40 3000
++20 -
++10 - 15 x=-1
++70 -
++10 - 15 x=-1
++70 -
++10 - 20 y=-1
+wait-mem32 0x8C688E40 & 0x20 300
+log into the corridor
+wait-mem32 0x8C688E40 == 0x40 3000
++20 -
++10 A 6
+wait-mem32 0x8C688E40 & 0x20 300
+log the board's scene
+wait-mem32 0x8C688E40 & 0x8000 15000
+log the continue task
+wait-mem32 0x8C3C8098 == 3 600
+log the change-disc screen asks for disc 3
+wait-mem32 0x8C688E44 == 3 3000
+log the current disc is 3
+wait-mem32 0x8C688E40 & 0x20 3000
+log a scene from disc 3
++600 -
+log disc 3's scene runs on
+exit

@@ -1,0 +1,20 @@
+# D2 (USA): the Original preset's LB / RB in a fight (test
+# d2_fight_bumpers_off): L and R as on the Dreamcast, the item and the weapon
+# list, and no turn.  From disc 4's opening boss (D2_DISC4_BOSS_STATE).
+#   0x8C4C03AC  the view's direction, x: 0 facing the front
+#   0x8C3C80C4  the menu: 2 items, 4 weapons, 3 none (a fight)
+loadstate start.ilbstate
++120 -
++0 LB 6
+wait-mem32 0x8C3C80C4 == 2 30
++30 B 6
+wait-mem32 0x8C3C80C4 == 3 60
++60 RB 6
+wait-mem32 0x8C3C80C4 == 4 30
++30 B 6
+wait-mem32 0x8C3C80C4 == 3 60
++60 -
+wait-memf 0x8C4C03AC < 0.2 2
+wait-memf 0x8C4C03AC > -0.2 2
+log done
+exit

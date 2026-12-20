@@ -1,0 +1,7 @@
+# D2 (USA): guest functions that return twice, for tools/check_code_pointers.py.
+# The instruction after every call to one of them is entered again later as a
+# function, so each of those resume points must be translated
+# (config/d2/extra_functions.txt).  One hex address per line.
+# setjmp itself (0x8C062BA4) is HLE: the runtime resumes its callers.
+0x8C0613D8  # D2's coroutine library: saves a context like setjmp; 0x8C06133C restores
+            # one and calls the saved PC (the combat lock-up of build 2, 2026-12-13)

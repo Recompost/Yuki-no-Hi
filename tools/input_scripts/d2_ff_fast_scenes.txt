@@ -1,0 +1,31 @@
+# D2 (USA): the faster scene fast-forward (hostopt ff_fast_scenes,
+# runtime/src/d2_game.c ff_rate; test d2_ff_fast_scenes).  From a save state
+# taken while a sound flashback plays (D2_SOUNDFB_STATE, as
+# d2_sound_flashback_ff; the test copies it to start.ilbstate, a player's
+# state is never in the repository) Start is held for 40 vblanks: the
+# fast-forward runs through the flashback and the scene after it until the
+# player has control.  The test runs this twice, with the faster scene sound
+# (3x) and without, and requires the same story at control (the progress
+# fields of ctl.bin, tools/d2_progress_compare.py) and the same AICA
+# registers at control and 300 vblanks later (the same voices playing,
+# nothing stuck).  The guest frame count differs (fewer with it), so the
+# whole-state hashes do not.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x10000 an event (the
+#               flashback), 0x20 a scene, 0x01 / 0x02 / 0x40 control
+#   0x8C3C8890  the sound flashback task's running word (1 while it runs)
+loadstate start.ilbstate
+wait-mem32 0x8C3C8890 == 1 600
+log the sound flashback
++30 START 40
++0 -
+wait-mem32 0x8C688E40 & 0x43 40000
+log control
+dump-ram ctl.bin
+hash ctl
++300 -
+log control+300
+hash after300
++0 -
+exit

@@ -1,0 +1,38 @@
+# D2 (USA): the ending's Millennium Countdown Clock (event 11, I32TIME) shows
+# the console's clock (test d2_ending_clock, ILLBLEED_RTC pinned).
+# From the state report 224548's replay starts from (D2_ENDING_CLOCK_STATE, a
+# copy of its replay-base.ilbstate: event 10, before the staff roll; the test
+# SKIPs without it, a player's state is never in the repository): a 30-vblank
+# Start hold fast-forwards event 10 and the staff roll to the clock (about
+# 15,700 vblanks).  The test pins the clock so that it reads 2000-07-15
+# 12:00:05 as the clock screen starts (ILLBLEED_RTC + the state's own cycle
+# count: the RTC runs on guest time, about 16,903 s ahead of ILLBLEED_RTC at
+# the clock's first frame from this state).
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688EFC  S+0xBC, the ending's event number (10 I31PROBLEM, 11 I32TIME)
+#   0x8C3C8C30  the clock's date and time, as the game read them from the RTC:
+#               u16 year, then bytes month, day, hour, minute, second,
+#               day of the week (0 Sunday)
+#   0x8C3C8C3A  the date it counts down to: u16 2001, month 1, day 1, 0:00:00
+#   0x8C3C8C58  1 once the clock has passed 2001-01-01 0:00 with the screen up
+#               (the new-century greeting; read by sub_8C05D22C)
+loadstate start.ilbstate
+wait-mem32 0x8C688EFC == 10 600
+log event 10
++30 START 30
+wait-mem32 0x8C688EFC == 11 25000
+log event 11: the clock
+wait-mem16 0x8C3C8C30 == 2000 1200
+wait-mem32 0x8C3C8C30 == 0x0F0707D0 60
+log the clock reads 2000-07-15
+wait-mem16 0x8C3C8C34 == 0x000C 60
+log the clock reads 12:00
+wait-mem16 0x8C3C8C3A == 2001 60
+wait-mem16 0x8C3C8C3C == 0x0101 60
+log it counts down to 2001-01-01
+wait-mem8 0x8C3C8C36 >= 15 900
+log the clock reads 12:00:15
+wait-mem32 0x8C3C8C58 == 0 60
+log no new-century greeting
+exit

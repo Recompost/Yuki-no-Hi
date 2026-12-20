@@ -1,0 +1,14 @@
+# D2 (USA): the flashlight beam's near ring behind the camera (pvr.h
+# pvr_mv_note_clamped, d2_game.c mod_vertex_entry; test d2_flashlight_beam).
+# Needs a save state in the Level Up pan after a fight in the mine, the
+# camera inside Laura's flashlight beam (D2_BEAM_STATE; the test copies it to
+# start.ilbstate, a player's state is never in the repository; made from
+# report 20261216-101328).  The beam is one 92-triangle modifier volume with
+# its near ring behind the camera; the game clamps that ring to 1/w = 1e5,
+# which drew dark shards and wedges over the lit wall and across her face.
+# With the true w from the game's projection the volume is cut at the camera.
+loadstate start.ilbstate
+#   0x8C688E40  the game's mode mask: set once the state has loaded
+wait-mem32 0x8C688E40 & 0xFFFFFFFF 3000
+wait 20
+exit

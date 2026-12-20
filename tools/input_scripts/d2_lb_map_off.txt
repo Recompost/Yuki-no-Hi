@@ -1,0 +1,12 @@
+# D2 (USA): lb_map off (test d2_lb_map_off, ILLBLEED_LB_MAP=0): LB on the
+# snowmobile is its remapping (L), never the map; the status screen stays
+# shut.  A player's state riding at rest (D2_SNOWMOBILE_STATE, copied).
+#   0x8C688E40  the mode mask: 0x0A riding
+#   0x8C3C70BC  the status screen: 1 while open
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0xA 3000
++30 -
++0 LB 6
++120 -
+wait-mem32 0x8C3C70BC == 0 2
+exit

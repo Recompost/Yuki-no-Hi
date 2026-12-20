@@ -1,0 +1,13 @@
+# Guest functions the runtime replaces or wraps.
+#   <0xaddr|name> <runtime_function>   replaced: calls go to the runtime
+#   <0xaddr|name> @setjmp              call sites get a host setjmp (sh4.h SH4_SETJMP)
+#   <0xaddr|name> &runtime_const       the runtime gets the address as a uint32_t constant
+# Addresses only (names need the optional local analysis/local/sdk_symbols.csv);
+# the comments say what each one is.
+0x8C09DE44  @setjmp                      # setjmp
+0x8C09DDD0  sh4rt_longjmp                # longjmp
+0x8C130294  sh4rt_syfbr_switch           # syFbrSwitchToFiber
+0x8C1302D4  sh4rt_syfbr_switch           # syFbrSwitchToFiber2
+0x8C1304B0  sh4rt_syfbr_delayed_switch   # syFbrDelayedSwitchToFiber
+0x8C1304C8  sh4rt_syfbr_delayed_switch   # syFbrDelayedSwitchToFiber2
+0x8C15B2D4  &sh4rt_addr_sygFbrCurrent    # sygFbrCurrent (a variable)

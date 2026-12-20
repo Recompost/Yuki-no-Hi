@@ -1,0 +1,15 @@
+# D2 (USA): Esc and the quick menu (runtime/src/overlay.cpp esc_quick,
+# d2_game.c d2_esc_for_game; test d2_esc_scene).  New game; in the opening's
+# first in-engine scene (Kimberly in bed) Esc belongs to the cutscene
+# fast-forward, so the overlay's Esc (the click test's `esc`, as the window
+# procedure takes the key) leaves it to the game and opens no quick menu.
+#
+# Game-state word (findings skill d2.md): 0x8C688E40 the game's mode mask
+# (*0x8C2D1244): 0x20 in a scene
+1500 START
++90 START
+wait-mem32 0x8C688E40 == 0x2020 3000
+log the bed scene
++120 -
+log in the scene
+exit

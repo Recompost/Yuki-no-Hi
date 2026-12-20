@@ -1,0 +1,23 @@
+# D2 (USA): the free camera on disc 4's narrow mountain path (area 0x1E; test
+# d2_free_camera_path).  Starts from a save state on foot there
+# (D2_MOUNTAIN_PATH_STATE, a copy is used; SKIPs without).  The right stick
+# pushes the camera down and orbits it right, then left, along the mountain's
+# wall, swings it quickly both ways, and she walks while it turns.  With
+# ILLBLEED_D2_CAM_LOG=1 every frame's eye is checked: "behind a wall", "under
+# the ground", "not clear of the world"; "line blocked" is a turn that stopped.
+loadstate start.ilbstate
++20 - 60 rstick=0,-1
++60 - 200 rstick=1,0
+log orbited right, held down
++210 - 200 rstick=-1,0
+log orbited left
++210 - 12 rstick=1,-0.3
++40 - 14 rstick=-1,0
++40 - 30 rstick=1,0.2
+log quick swings
++60 - 120 y=-1 rstick=1,-1
++120 - 120 y=-1 rstick=-1,-1
+log walked and swung
++130 -
+log done
+exit

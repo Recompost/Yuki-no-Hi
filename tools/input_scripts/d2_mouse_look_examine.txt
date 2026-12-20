@@ -1,0 +1,45 @@
+# D2 (USA): the mouse look in the cabin and what A does in it (runtime/src/
+# d2_game.c "The mouse look"; test d2_mouse_look_examine; state
+# D2_CABIN4_STATE: disc 4's cabin, exploring at view 0xDD, which has nothing
+# to examine).  There E leaves the look alone; at view 0xDB, with the mouse at
+# the look's clamp and at rest, the left button examines: the view goes back
+# to the middle and the event runs.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the mode mask: 0x40 exploring the cabin, 0x1000 with an event
+#   0x8C3C7B38  the view she stands at
+#   0x8C3C7BC0  1 while the look is on
+#   0x8C3C7C04  its yaw, degrees (to the left is positive)
+#   0x8C3E8D10  1 while the camera goes to the next view
+loadstate start.ilbstate
++10 -
+wait-mem32 0x8C3C7B38 == 0xDD 600
++20 -
+log the mouse, then E: nothing to examine here
++0 - 10 mouse=-15,0
++30 -
+wait-mem32 0x8C3C7BC0 == 1 2
++0 - 6 keys=E
++60 -
+wait-mem32 0x8C3C7BC0 == 1 2
+wait-memf 0x8C3C7C04 > 5 2
+log W: the view ahead
++0 - 4 keys=W
+wait-mem32 0x8C3C7B38 == 0xDC 60
+wait-mem32 0x8C3E8D10 == 0 300
++10 -
+log D: the view on the right
++0 - 4 keys=D
+wait-mem32 0x8C3C7B38 == 0xDB 60
+wait-mem32 0x8C3E8D10 == 0 300
++20 -
+log the mouse to the clamp, at rest
++0 - 40 mouse=-20,-20
++120 -
+wait-mem32 0x8C3C7BC0 == 1 2
+wait-memf 0x8C3C7C04 > 29 2
+log a click: examined
++0 - 4 keys=Mouse1
+wait-mem32 0x8C688E40 & 0x1000 120
+log done
+exit

@@ -1,0 +1,109 @@
+# D2 (USA): turning to the next target in a fight with the keyboard's A / D and
+# the pad's LB / RB, the bumpers in the item and weapon lists, and what a
+# button held across the change does (runtime/src/d2_keys.c, d2_game.c
+# d2_pad_shoulder, hostpad.c shoulder_taken; test d2_fight_turns).  From disc
+# 4's opening boss (D2_DISC4_BOSS_STATE), whose room X / B step round: the
+# front, the left side, the right side.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C4C03AC  the view's direction, x (+0x8 z): 0 facing the front, 0.7 to 0.99
+#               to the left, as much below 0 to the right
+#   0x8C3C80C4  the menu: 2 items, 4 weapons, 3 none (a fight)
+#   0x8C3C80F4  the item under the cursor; 0x8C3C8134 the weapon
+#   0x8C4C54B4  the sight's x, +4 its y (320, 240 at rest)
+loadstate start.ilbstate
++120 -
+wait-memf 0x8C4C03AC < 0.2 2
+wait-memf 0x8C4C03AC > -0.2 2
+log key A: left; key D: back
++0 - 6 keys=A
++120 -
+wait-memf 0x8C4C03AC > 0.5 2
++0 - 6 keys=D
++120 -
+wait-memf 0x8C4C03AC < 0.2 2
+wait-memf 0x8C4C03AC > -0.2 2
+log key D held: one turn right
++0 - 150 keys=D
++60 -
+wait-memf 0x8C4C03AC < -0.5 2
++0 - 6 keys=A
++120 -
+wait-memf 0x8C4C03AC < 0.2 2
+wait-memf 0x8C4C03AC > -0.2 2
+log W and S: nothing
++0 - 60 keys=W
++0 -
+wait-memf 0x8C4C54B8 > 230 2
++0 - 60 keys=S
++0 -
+wait-memf 0x8C4C54B8 < 250 2
+log LB: left; RB: back; RB held: one turn right
++0 LB 6
++120 -
+wait-memf 0x8C4C03AC > 0.5 2
++0 RB 6
++120 -
+wait-memf 0x8C4C03AC < 0.2 2
+wait-memf 0x8C4C03AC > -0.2 2
++0 RB 150
++60 -
+wait-memf 0x8C4C03AC < -0.5 2
++0 LB 6
++120 -
+wait-memf 0x8C4C03AC < 0.2 2
+wait-memf 0x8C4C03AC > -0.2 2
+log Back + RB: no turn
++0 BACK 4
++0 BACK+RB 8
++0 BACK 4
++120 -
+wait-memf 0x8C4C03AC < 0.2 2
+wait-memf 0x8C4C03AC > -0.2 2
+log the item list: RB the next, LB the one before
++0 L 6
+wait-mem32 0x8C3C80C4 == 2 30
++30 -
+wait-mem32 0x8C3C80F4 == 6 2
++0 RB 6
++30 -
+wait-mem32 0x8C3C80F4 == 7 2
++0 LB 6
++30 -
+wait-mem32 0x8C3C80F4 == 6 2
+log B closes it under a held RB: no turn until RB is pressed again
++0 RB 40
++0 RB+B 6
++0 RB 120
++0 -
+wait-mem32 0x8C3C80C4 == 3 2
+wait-memf 0x8C4C03AC < 0.2 2
+wait-memf 0x8C4C03AC > -0.2 2
++30 -
++0 RB 6
++120 -
+wait-memf 0x8C4C03AC < -0.5 2
+log back to the front
++0 LB 6
++120 -
+wait-memf 0x8C4C03AC < 0.2 2
+wait-memf 0x8C4C03AC > -0.2 2
+log LB held as the weapon list opens, then Q closes it
++0 LB+R 6
++0 LB 40
++0 -
+wait-mem32 0x8C3C80C4 == 4 30
++0 - 4 keys=Q
+wait-mem32 0x8C3C80C4 == 3 60
+# LB came with R, so the game turns (X) as the list closes: the turn over first
++150 -
+log the arrow keys move the sight
++0 - 24 keys=Up
++0 -
+wait-memf 0x8C4C54B8 < 200 2
++60 -
++0 - 16 keys=Right
++0 -
+wait-memf 0x8C4C54B4 > 350 2
+log done
+exit

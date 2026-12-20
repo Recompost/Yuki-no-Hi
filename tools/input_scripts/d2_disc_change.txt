@@ -1,0 +1,24 @@
+# D2 (USA) disc change: boot with disc 2 in (ILLBLEED_DISC=2), Start Game asks
+# "Please insert disc 1.", open the tray, put disc 1 in; the opening starts.
+1500 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 A
++90 A
++90 A
++90 A
++30 -
+tray-open
+wait-mem32 0x8C2D1214 == 1 300
+log state 1 (tray open seen)
+wait 60
+disc 1
+wait-mem32 0x8C2D1214 != 1 300
+log state left 1
+wait-mem32 0x8C2D1214 == 0 600
+log state back to 0
++300 A
++90 A

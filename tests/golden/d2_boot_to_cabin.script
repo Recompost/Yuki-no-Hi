@@ -1,0 +1,73 @@
+# D2 (USA) golden route (tools/golden.py --game d2): boot, title, Start Game,
+# the opening (Start skips the movie parts, A advances the dialogue), the
+# first fight, more of the opening, the first controllable scene of the cabin
+# (first person) and a short walk.
+#
+# Game-state words (found by diffing RAM dumps, findings skill d2.md):
+#   0x8C3CC5B8  1 while the player has control (the fight's first-person aim,
+#               the cabin's first-person view); 0 at the title, in menus and
+#               in the opening's cutscenes and dialogue
+#
+# Title at vblank 1440 with the golden clock; Start Game from the menu, and
+# Start through the opening movie.
+1500 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
++90 START
+log opening: advancing the dialogue until the first fight
+wait-mem32 0x8C3CC5B8 == 1 40000 press=A every=40
+log the first fight (first-person aim)
+hash fight_start
+# A fires, until the fight is over (the aim view lasts under 30 vblanks)
+wait-mem32 0x8C3CC5B8 == 0 6000 press=A every=8
+log fight over
++60 -
+hash fight_over
+wait-mem32 0x8C3CC5B8 == 1 40000 press=A every=40
+log control in the cabin (first person)
++60 -
+hash cabin_control
+# a short walk: forward, turn left, forward
++30 - 120 y=-1
++20 LEFT 45
++20 - 120 y=-1
++60 -
+hash cabin_walk
+exit

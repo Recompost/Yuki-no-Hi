@@ -1,0 +1,70 @@
+# D2 (USA): the keyboard and mouse on the snowmobile and in the menus on foot
+# (runtime/src/d2_keys.c; test d2_keys_ride; state D2_SNOWMOBILE_STATE: riding,
+# at rest).  W and the left button are the throttle, S and the right button
+# the brake (none of them the stick), E gets off once she has stopped and the
+# S still held then does nothing on foot; F / R open the menus, D and the
+# wheel step them one entry at a time, the right button closes one and, held
+# on, does not open the weapon menu; a click that gets on is not the throttle.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the mode mask: 0x0A riding, 2 on foot, 0x100 a menu open
+#   0x8C3C80C4  the menu: 2 items, 4 weapons, 0 none (on foot)
+#   0x8C3C80F4  the item under the cursor
+#   0x8C2D12CC  her z (it falls riding down from this state's place)
+loadstate start.ilbstate
++10 -
+log W: the throttle
++0 - 100 keys=W
++0 - 40 keys=W+D
+log S: the brake
++0 - 130 keys=S
+log left button, right button
++0 - 60 keys=Mouse1
++0 - 130 keys=Mouse2
+log S held, E: off
++0 - 20 keys=S
++0 - 6 keys=S+E
++0 - 60 keys=S
+wait-mem32 0x8C688E40 == 2 600
++20 -
+log on foot: F, the item menu
++0 - 4 keys=F
+wait-mem32 0x8C3C80C4 == 2 30
++30 -
+wait-mem32 0x8C3C80F4 == 6 2
+log D held: one step
++0 - 30 keys=D
++20 -
+wait-mem32 0x8C3C80F4 == 7 2
+log two notches down, one up
++0 - 1 wheel=-2
++50 -
+wait-mem32 0x8C3C80F4 == 9 2
++0 - 1 wheel=1
++30 -
+wait-mem32 0x8C3C80F4 == 8 2
+log the right button closes it, held on
++0 - 60 keys=Mouse2
++0 -
+wait-mem32 0x8C3C80C4 == 0 2
++30 -
+wait-mem32 0x8C3C80C4 == 0 2
+log the right button opens the weapon menu, Q closes it
++0 - 10 keys=Mouse2
+wait-mem32 0x8C3C80C4 == 4 30
++30 - 4 keys=Q
++30 -
+wait-mem32 0x8C3C80C4 == 0 2
+log the wheel does nothing in play
++0 - 2 wheel=2
++40 -
+wait-mem32 0x8C688E40 == 2 2
+log the mouse outdoors: the view stays the third-person one
++0 - 20 mouse=15,0
++60 -
+log the left button gets on; held, no throttle
++0 - 260 keys=Mouse1
++0 -
+wait-mem32 0x8C688E40 == 0x0A 2
+log done
+exit

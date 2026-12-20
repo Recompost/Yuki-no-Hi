@@ -1,0 +1,27 @@
+# D2 (USA): a memory-card save from the status screen, run after the golden
+# route to the cabin (tools/savestate_roundtrip.py --prep: the route without
+# its exit, then this).  Start: the bookshelf; the bottom item, Save/Load;
+# Save; VMU A1; File 1; "Create new file. OK?" (No is preselected) Yes.
+# Leaves a card with one D2 save in File 1, made in the Mountain Hut: the
+# card d2_card_load.txt loads.
+log in the cabin: status screen
++600 START 8
++150 DOWN 6
++40 DOWN 6
++40 DOWN 6
++40 DOWN 6
++40 DOWN 6
+log Save/Load
++60 A 8
+log Save
++120 A 8
+log VMU A1
++90 A 8
+log File 1
++90 A 8
+log Create new file: Yes
++60 UP 6
++40 A 8
++600 -
+log saved
+exit

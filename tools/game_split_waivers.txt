@@ -1,0 +1,37 @@
+# Where the runtime may test which game is running (tools/check_game_split.py,
+# docs/RUNTIME_SPLIT.md).  Everything else reaches the game through its
+# descriptor (gamedesc.h).
+
+# the game's identification and its descriptor
+game game.c
+game game.h
+game gamedesc.c
+game gamedesc.h
+# D2's own files
+game d2_*
+game game_d2.c
+game overlay_d2.cpp
+# Illbleed's own files
+game game_illbleed.c
+game cheats.c
+game ill_wide.c
+game overlay_illbleed.cpp
+
+# shared files with a waiver: the number of game-test lines allowed, and why
+waive overlay.cpp 3       # overlay_settings_rows (tests): draws another game's rows by setting the id for the call
+waive pvr_render.c 2      # renderer: the console dither (not in STILLBLEED as released); moves with the renderer work
+waive pvr_rlist.c 5       # renderer: the hardware rules, D2's 2D layer, D2's screen fans (0.5.8); moves with the renderer work
+waive pvr_vk.c 3          # renderer: D2's present flags and integer scaling; moves with the renderer work
+waive pvr_display.c 1     # renderer: render to texture at high resolution, on for D2, off for Illbleed's released frames; moves with the renderer work
+
+# shared files with a waiver: the number of lines naming a game module's
+# function (d2_*, ill_*, cheats_*: Illbleed's cheats.c), and why
+calls hostopt.h 12        # Illbleed's cheats API declared beside the options; moves to a header of cheats.c's
+calls freecam.c 3         # Illbleed's camera module ("player in control"); moves with it to Illbleed's files
+calls traprumble.c 1      # Illbleed's trap rumble ("player in control"); moves with it
+calls hostpad.c 1         # the pad's Illbleed assists gate ("player in control"); behind pad_assists when it moves
+calls statuslog.c 3       # ILLBLEED_STATUS_LOG (developer): Illbleed's stats; a descriptor hook when D2 wants one
+calls overlay.cpp 6       # the developer menu's Illbleed stats (4) and D2's chevron glyph (2): descriptor hooks later
+calls savestate.c 3       # cheats_state_loaded for every game (harmless in D2: resets Illbleed's state) and its safe point
+calls savestate.h 1       # D2's disc swap in the state's GDROM section; a descriptor hook when the format allows
+calls pvr_rlist.c 1       # renderer: D2's 2D layer (with its game test); moves with the renderer work

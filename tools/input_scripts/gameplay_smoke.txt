@@ -1,0 +1,35 @@
+# Boot to the first controllable scene, then ~60 s of movement and buttons
+# (smoke test: crashes, [interp] fallbacks, rendering, audio, VMU).
+#   $env:ILLBLEED_INPUT_SCRIPT = "tools/input_scripts/gameplay_smoke.txt"
+# Times after the include are relative to the moment the player got control
+# (base = the last wait-mem of boot_to_gameplay.txt); +N = N vblanks after the
+# previous press ends.
+include boot_to_gameplay.txt
+
+60 - 240 y=-1              # walk forward (stick up), 4 s
++20 - 90 x=1               # turn right
++10 - 240 y=-1             # forward
++20 - 90 x=-1              # turn left
++10 - 120 x=-1 y=-1        # diagonal
++30 UP 180                 # d-pad forward
++10 LEFT 60
++10 RIGHT 60
++10 DOWN 120               # d-pad back
++30 R 120 y=-1             # R trigger held while moving
++30 L 120                  # L trigger
++30 A                      # action
++60 B
++60 X
++60 Y
++60 A 2
++60 START                  # VISITOR STATUS
++240 START                 # close it
+log status menu closed
++120 - 300 y=1             # walk back toward the camera
++20 - 300 x=0.5 y=-1       # forward, slightly right
++20 - 240 x=-1 y=-0.6
++20 A
++60 - 600 y=-1             # long walk
++60 -
+log smoke route done
+exit

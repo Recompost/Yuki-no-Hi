@@ -1,0 +1,35 @@
+# D2 (USA): d2_ammo_on.txt's handgun with the assist off (test d2_ammo_off):
+# with no bullets it stays empty, and eight bullets load six and leave two.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x01 a fight
+#   0x8C3C80C4  the quick lists: 3 a fight at rest, 4 the weapon list
+#   0x8C3C8134  its cursor; 0x8C3C8130 the weapon in hand
+#   0x8C3C81D0  + 4 * item: the counts (2 shotgun, 3 the one without a
+#               magazine, 4 handgun; 0x8C3C8200 shells, 0x8C3C8204 bullets)
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 & 0x1 3000
+poke32 0x8C3C8204 0
+poke32 0x8C3C8200 2
+poke32 0x8C3C81DC 2
++60 -
+log choose weapon 4
+wait-mem32 0x8C3C80C4 == 4 900 press=R every=90 frames=6
++20 -
+wait-mem32 0x8C3C8134 == 4 900 press=RIGHT every=40 frames=6
++20 A 6
+wait-mem32 0x8C3C8130 == 4 200
+wait-mem32 0x8C3C80C4 == 3 600
++120 -
+log weapon 4 in hand
+wait-mem32 0x8C3C81E0 == 0 3000 press=A every=30 frames=6
+log weapon 4 empty
++900 A 6
++600 -
+wait-mem32 0x8C3C81E0 == 0 2
+log weapon 4 stays empty
+poke32 0x8C3C8204 8
+wait-mem32 0x8C3C81E0 == 6 1500 press=A every=30 frames=6
+wait-mem32 0x8C3C8204 == 2 2
+log weapon 4 reloaded from the spare: 8 -> 2
+exit

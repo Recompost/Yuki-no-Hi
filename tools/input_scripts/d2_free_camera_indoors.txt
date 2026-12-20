@@ -1,0 +1,25 @@
+# D2 (USA): the right-stick free camera indoors (runtime/src/d2_game.c
+# fc_view; test d2_free_camera_indoors).  Needs a save state in the crashed
+# plane (D2_PLANE_STATE; the test copies it), where the game runs its follow
+# camera among the seats.  freecam_mode hold.  The camera is swung right
+# round her both ways, then pushed down and swung, then she walks with it
+# held.  With ILLBLEED_D2_CAM_LOG=1 every frame checks the eye: in sight of
+# her head (a sphere swept from her head to it meets nothing) and not
+# nearer than the least distance; "not clear of the world" otherwise.  A
+# turn into a wall or a seat stops there ("collision: line blocked").
+#
+# Game-state words (findings skill d2.md, "Free camera"):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 2 on foot
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 2 3000
+log swing right
++0 - 400 rstick=0.7,0
+log swing left
++0 - 400 rstick=-0.7,0
+log down and swing
++0 - 60 rstick=0,1
++0 - 300 rstick=0.7,0
+log walk with it held
++0 - 200 y=-1
++0 - 30
+exit

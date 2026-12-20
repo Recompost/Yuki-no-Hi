@@ -1,0 +1,52 @@
+{
+  "_comment": "The release package: every name the package, the installer, the game and the launcher manifest use. A rename is an edit here: CMakeLists.txt writes the installer's product_game.h and the game's game_names_d2.h from it, tools/make_release.py --game d2 reads it, and tools/check_package_names.py checks the documents against it. name: what people read; the file, folder and settings names hold no character Windows refuses.",
+  "name": "Yuki no Hi",
+  "_wordmark": "the menus' two-coloured wordmark, in two parts",
+  "wordmark_a": "YUKI",
+  "wordmark_b": " NO HI",
+  "game": "D2",
+  "disc_desc": "USA, MK-51036 V1.000, 4 discs",
+  "discs": 4,
+  "stub_exe": "YukiNoHi.exe",
+  "setup_exe": "yuki-no-hi-setup.exe",
+  "game_exe": "YukiNoHi.exe",
+  "zip_prefix": "Yuki-no-Hi",
+  "_dir": "the folder in the release zip, the default install folder's name, the build cache's under %LOCALAPPDATA% and the Installed apps key",
+  "dir": "Yuki no Hi",
+  "ini_name": "yukinohi.ini",
+  "pipelines_name": "yukinohi_pipelines.bin",
+  "state_ext": ".ynhstate",
+  "publisher": "Recompost",
+  "_repo": "the public repository, the one place it is written: the in-game updater, the bug report's issue form, the launcher manifest, the Installed apps entry's link and the compiler download",
+  "repo": "Recompost/Yuki-no-Hi",
+  "install_manifest": ".yukinohi-install",
+  "window_class": "YukiNoHi",
+  "_old": "the names of the play-test builds before the game had its name: an install with them is upgraded in place (dc-runtime tools/setup/install.h inst_old_*)",
+  "old": {
+    "name": "D2-RC",
+    "dir": "D2-RC",
+    "stub_exe": "D2-RC.exe",
+    "setup_exe": "d2-rc-setup.exe",
+    "game_exe": "D2-RC.exe",
+    "install_manifest": ".d2rc-install"
+  },
+  "data_name": "d2-disc1.sbd",
+  "data_extra": "d2-disc%d.sbd",
+  "_vmu_icon": "where setup finds the VMU save icon for the game's .exe and shortcuts: vms = the save code's VMS header descriptions (D2's icon sits beside no save name); any other value = the save file name the icon sits in front of (Illbleed: ILLBLEED.SAV, the default)",
+  "vmu_icon": "vms",
+  "disc": {
+    "product": "MK-51036",
+    "version": "V1.000"
+  },
+  "config": "d2",
+  "sound_driver": "DOLPHIN.DRV",
+  "_copyright": "the game's copyright line as its title screen shows it (the discs' IP.BIN names SEGA ENTERPRISES as maker); README, DISCLAIMER and THIRD_PARTY_NOTICES give it (tools/check_package_docs.py)",
+  "copyright": "© WARP 1999, 2000",
+  "readme": "README.md",
+  "disclaimer": "DISCLAIMER.md",
+  "notices": "THIRD_PARTY_NOTICES.md",
+  "boot_check": {
+    "exit_vblanks": 4000,
+    "timeout_s": 600
+  }
+}

@@ -1,0 +1,73 @@
+# Boot -> park -> first attraction, "The Homerun of Death" (stage HB00A),
+# up to player control at its start (Eriko in front of the inn's
+# baseball gate).  Needs ILLBLEED_RTC=1000000000 only for the vblank numbers
+# below; the route itself waits on game variables.
+#   $env:ILLBLEED_RTC = "1000000000"
+#   $env:ILLBLEED_INPUT_SCRIPT = "tools/input_scripts/boot_to_attraction1.txt"
+#   $env:ILLBLEED_VMU = "<new or empty file>"
+#
+# Geography (park "Michael Reynold's Virtual Horror Land", areas HZ00A..HZ07A
+# stream in seamlessly): the start (cemetery, HZ00A) faces north (-z).  North
+# up the stairs and through the "CINEMA ZONE" tunnel is a short street
+# (HZ04A); its west building, with a movie poster and a ticket window instead
+# of a red "COMING SOON" board, is the entrance of the first attraction.  The
+# theatres further north (Child Palace, Shock It To Me, Boogie's Fun Movies,
+# Hall of Resentment) and the street's east booth are "COMING SOON"; the big
+# door at the end is Michael's Museum (locked at the start).
+#
+# Game variables (found by diffing dump-ram snapshots):
+#   0x8C168208/0C/10  player x / y / z (float); north = -z
+#   0x8C168218        player heading (0 = north, +0x4000 = west)
+#   0x8C1A40C4        current area: pointer to its stage-table entry
+#                     (0x8C0BB370 HZ00A park start, 0x8C0BB540 HZ04A cinema
+#                     street, 0x8C0B8E48 HB00A = Homerun of Death area 0;
+#                     0 while the stage's menus are up)
+#   0x8C1679AC        menu/scene state: 7 stage-requirements page,
+#                     0x15 CHOOSE a CHARACTER, 0x1A "Do you choose this
+#                     Character?", 0x1E or 0x20 in the stage
+#   0x8C16777C        the music's status word (see boot_to_gameplay.txt)
+#
+# Stick input is camera-relative and the camera follows lazily, so turns are
+# short stick-left/right presses and walking is "stick up until a coordinate
+# is reached" (wait-memf ... press=- x/y=).  Vblanks below: ILLBLEED_RTC=
+# 1000000000, ILLBLEED_FAST=1, fresh VMU.
+include boot_to_gameplay.txt                                      # control at 949
+
+# 1. North (stick up) through the cemetery, up the stairs and the Cinema Zone
+#    tunnel into the street, until z < -480 (vblank 1432).
+10 -
+wait-memf 0x8C168210 < -480 900 press=- every=1 frames=1 y=-1
+log street reached
+# 2. Turn left (~90 degrees) and walk west to the building's south side,
+#    x < 1530 (vblank 1559).
+0 - 55 x=-1
++0 - 1
+wait-memf 0x8C168208 < 1530 300 press=- every=1 frames=1 y=-1
+# 3. Turn right (north) and walk into the doorway (stops at x 1534, z -498).
+0 - 50 x=1
++0 - 60 y=-1
++0 - 1
++0 - 120 y=-1
+# 4. A at the door: "Do you want to enter "The Homerun of Death"? Yes / No"
+#    (cursor on No); stick left selects Yes, A confirms (vblank ~1860).
++0 A
++60 - 60 x=-1
++0 A
+wait-mem32 0x8C1A40C4 == 0x8C0B8E48 600
+log entered The Homerun of Death (HB00A)                         # 1942
+# 5. Loading (moon), the story crawl ("You play a sport, a game..."), the
+#    mission page ("PUSH START TO EXIT") and the stage-requirements page
+#    (Win Prize $50,000): Start skips each, until CHOOSE a CHARACTER.
+wait-mem32 0x8C1679AC == 0x15 3000 press=START every=60
+log choose a character
+# 6. A on Eriko: "Do you choose this Character?" (cursor on NO); RIGHT moves
+#    it to YES, A confirms.
++30 A
+wait-mem32 0x8C1679AC == 0x1A 300
++30 RIGHT
++30 A
+# 7. The stage loads (the area pointer comes back), "AUTO FOLLOW CAMERA 1",
+#    control in front of the gate at (306, 0, -379) facing north.
+wait-mem32 0x8C1A40C4 == 0x8C0B8E48 1200
+wait-mem32 0x8C16777C == 1 1200
+log attraction 1: player in control

@@ -1,0 +1,16 @@
+# D2 (USA) automatic disc swap: boot with disc 2 in (ILLBLEED_DISC=2), Start
+# Game asks "Please insert disc 1."; the runtime swaps disc 1 in by itself
+# (d2_game.c) and the opening starts.
+1500 START
++90 START
++90 START
++90 START
++90 START
++90 START
+log change-disc screen up: waiting for the automatic swap
+# (since 0.5.6 the lid opens 60 vblanks after the request and closes 20 later,
+# so the swap is done by the time the presses end)
+wait-mem32 0x8C688E44 == 1 600
+log disc 1 identified (the current disc, state+4)
++600 -
+exit

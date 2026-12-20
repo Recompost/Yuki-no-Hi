@@ -1,0 +1,16 @@
+# D2 (USA): the ending's event 9 I28BACK, the dates counting back from 2000,
+# fast-forwarded (d2_game.c in_ending; test d2_ending_rewind_ff).  From a state
+# in it (D2_ENDING_REWIND_STATE, report 222733's): a Start hold runs it to the
+# movie after it, where the fast-forward stops.
+#   0x8C688EFC  the event number (S + 0xBC); mode 0x100000 a movie
+loadstate start.ilbstate
+wait-mem32 0x8C688EFC == 9 3000
++40 -
+log the dates run back
++1 START 30
+wait-mem32 0x8C688E40 & 0x100000 1500
+log the movie starts
++100 -
+hash movie
++20 -
+exit

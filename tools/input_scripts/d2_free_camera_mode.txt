@@ -1,0 +1,39 @@
+# D2 (USA): the right-stick free camera follows the game's camera mode
+# (runtime/src/d2_game.c fc_view / fc_input; test d2_free_camera_mode).
+# Needs a save state in the crashed plane (D2_PLANE_STATE, the 0.3.0 play
+# test's quick save there; the test copies it to start.ilbstate, a player's
+# state is never in the repository).  Enhanced, freecam_mode hold.
+#
+# R3 held half a second turns the free camera off (the stick is then not
+# used) and on again; it must not centre.  Then she walks to the aisle,
+# with the camera tilted (pitch only: the walk is camera-relative, so a
+# yaw would change her path).  On the way the game changes its camera's
+# mode task from the follow mode sub_8C0886FC to the fixed sub_8C0890D8
+# (mode mask still 2): the free camera eases back to the game's and the
+# stick is not used there.
+#
+# Game-state words (findings skill d2.md, "Free camera"):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 2 on foot
+#   *0x8C4AE568 the camera; +0x13C its mode task, whose +4 is the mode
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 2 3000
+log R3 held: the free camera off
++0 RS 40
++0 - 30 rstick=1,0
+log R3 held again: on
++0 RS 40
++0 - 10
+log walk to the aisle, the camera tilted
++0 - 30 x=-1 rstick=0,-1
++0 - 370 x=-1
++0 - 400 y=1
+# the cut to the fixed camera comes ~157 vblanks into this push; the walk
+# stops just after it (since 0.4.1 a push held through a cut keeps the
+# follow camera's direction, and the old 400 + 200 walked her on to a place
+# where the mode mask is 0x1002: not free roam, so nothing was logged)
++0 - 170 x=1
++0 - 30
+log the stick in the aisle
++0 - 60 rstick=1,0
++0 - 30
+exit

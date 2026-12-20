@@ -1,0 +1,53 @@
+# D2 (USA): one route for a side-by-side run with Flycast (the oracle,
+# tools/oracle/d2_flycast_drive.py) and ours (ILLBLEED_CPI=4, Original
+# preset, 4:3): the Mountain Hut card's save loaded, then the game's own
+# camera and tank controls by the hut (walk, stop, turn both ways), then the
+# first random encounter fought with A from its start.  Same card on both
+# sides; the boot and menus wait on the game (CPI-independent).
+# `#fc` lines are comments to our runtime and commands to the Flycast driver.
+#
+# Game-state words (findings d2.md):
+#   0x8C688E40  the mode mask (*0x8C2D1244): 0x200 the title, 2 on foot
+#               outdoors, 0x01 a fight, 0x20 a scene (the fight's end)
+#   0x8C3C7CF8  the title's phase (0 PRESS START, 1 the menu)
+#   0x8C2D12C4  the player's x, y, z on foot outdoors (floats)
+#   0x8C5B14D4  the camera's eye (*0x8C4AE568 + 0x154; the camera object was
+#               0x8C5B1380 in every run seen), +0xC its target
+wait-mem32 0x8C688E40 & 0x200 12000
+log the title: Start until its menu
+wait-mem32 0x8C3C7CF8 == 1 6000 press=START every=90 frames=8
+log the title menu: Load Game (preselected with a card)
++90 START 8
+log VMU A1, File 1, Load data: Yes, Load Completed (each screen waits for
+log its press, so the gaps are long: early presses are lost at CPI 4)
++500 A 8
++300 A 8
++200 UP 6
++60 A 8
++400 A 8
+wait-mem32 0x8C688E40 == 2 4000
+log on foot outdoors by the hut
++120 -
+log camera/controls 1: forward (stick up) 180 vblanks
++0 - 180 y=-1
++90 -
+log camera/controls 2: turn left (stick left) 60 vblanks
++0 - 60 x=-1
++90 -
+log camera/controls 3: forward 120 vblanks
++0 - 120 y=-1
++90 -
+log camera/controls 4: turn right 90 vblanks
++0 - 90 x=1
++90 -
+log camera/controls 5: back (stick down) 90 vblanks
++0 - 90 y=1
++120 -
+log camera/controls done: walking until an encounter
+wait-mem32 0x8C688E40 & 1 12000 press=- every=1 frames=1 y=-1
+log the encounter: A (fire) until the fight is over
+#fc shots 6000
+wait-mem32 0x8C688E40 & 0x20 8000 press=A every=8 frames=6
+log the fight is over (its closing scene: mode bit 0x20)
++300 -
+exit

@@ -1,0 +1,17 @@
+# Title -> LOAD GAME -> port A (reads the VMU directory).  Fixed vblanks:
+# needs ILLBLEED_RTC=1000000000 (reproducible runs; other values or the host
+# clock shift the title by tens of vblanks).  With a fresh VMU image the game
+# says "No game data found on Memory Card." (shown at vblank 2200).
+#   $env:ILLBLEED_RTC = "1000000000"
+#   $env:ILLBLEED_INPUT_SCRIPT = "tools/input_scripts/title_load_game.txt"
+#
+# No input during boot: "Could not perform autoload." (fresh VMU), AIA logo,
+# intro; the title logo animates from ~1300 and "PRESS START BUTTON" is
+# accepted from ~1540.
+1560 START                 # NEW GAME / LOAD GAME / OPTIONS
+1640 DOWN                  # cursor to LOAD GAME
+1700 START                 # LOAD GAME: "Please select Port." (A port has the VMU)
+1900 A                     # port A: "Displays the contents of Memory Card in Slot 1."
+2100 A                     # -> "No game data found on Memory Card."
+2300 -
+log title_load_game done

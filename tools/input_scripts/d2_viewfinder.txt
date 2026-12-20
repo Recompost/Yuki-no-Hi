@@ -1,0 +1,60 @@
+# D2 (USA): the camera's photo viewfinder (runtime/src/d2_game.c vf_input,
+# look_mouse; test d2_viewfinder).  Needs a save state aiming through the
+# viewfinder (D2_VIEWFINDER_STATE; the test copies it to start.ilbstate, a
+# player's state is never in the repository).  Enhanced: cam1p_freelook on,
+# look_invert_y off.  The right stick turns the view to the game's clamp
+# (left: yaw up to +clamp), R3 centres it (yaw = pitch = 0), up looks up, a
+# light push turns it part of the way (analog), the mouse turns it, the left
+# stick still turns it as the game does, and A takes the photo (the game's
+# shot and its "Select a VMU to save" screen).  With ILLBLEED_D2_LOOK_LOG=1.
+# Each wait-mem below fails the run (exit code 3) when the view did not turn.
+#
+# Game-state words (findings skill d2.md "The photo viewfinder"):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x80000 with the camera out
+#   0x8C4AD028  the viewfinder's phase (V+8): 3 aiming
+#   0x8C4AD02C  V+0xC: 0 while aiming, not 0 from the shot (A) on
+#   0x8C4AD0D8  the clamp (V+0xB8), 0x8C4AD0DC yaw, 0x8C4AD0E0 pitch (degrees)
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 & 0x80000 3000
+wait-mem32 0x8C4AD028 == 3 600
+wait-mem32 0x8C4AD02C == 0 600
++10 -
+log the right stick left: to the clamp
++0 - 30 rstick=-1,0
+wait 0
+wait-memf 0x8C4AD0DC >= 7.99 4
+log R3: centred
++0 RS 6
++0 - 6
+wait 0
+wait-memf 0x8C4AD0DC == 0 4
+wait-memf 0x8C4AD0E0 == 0 4
+log the right stick up: looks up
++0 - 30 rstick=0,-1
+wait 0
+wait-memf 0x8C4AD0E0 >= 7.99 4
+log a light push right: part of the way
++0 - 6 rstick=0.5,0
+wait 0
+wait-memf 0x8C4AD0DC < -0.5 4
+wait-memf 0x8C4AD0DC > -5 4
+log the mouse right
++0 - 10 mouse=60,0
+wait 0
+wait-memf 0x8C4AD0DC <= -7.99 4
+log the left stick left: the game's own turn
++0 - 30 x=-1
+wait 0
+wait-memf 0x8C4AD0DC >= 7.99 4
+log A: the photo
++0 - 10
++0 A 4
+wait 0
+wait-mem32 0x8C4AD02C != 0 30
+log the photo is taken
+log the right stick during the shot: the view stays
++0 - 20 rstick=1,0
+wait 0
+wait-memf 0x8C4AD0DC >= 7.99 4
++0 - 1
+exit

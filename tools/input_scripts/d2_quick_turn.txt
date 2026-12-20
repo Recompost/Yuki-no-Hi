@@ -1,0 +1,60 @@
+# D2 (USA): modern movement's quick turn (runtime/src/d2_game.c move_input;
+# test d2_quick_turn, tools/d2_quick_turn.py).  Needs a memory card whose
+# first file is saved at the Mountain Hut (D2_FREE_ROAM_CARD; the test copies
+# it).  On foot outdoors:
+#   - B alone, standing and walking: B goes to the game as ever (it does
+#     nothing there) and no turn round starts;
+#   - the stick held straight back from her and B (pressed as the stick goes
+#     back: a moment later she has steered past the 30 degrees): the game's
+#     own turn round (full back until it starts), and that B never reaches
+#     the game;
+#   - the stick straight back from her without B: she steers round (no turn
+#     round).
+# The test reads the pad the game got (ILLBLEED_INPUT_RECORD) between the
+# log lines below.
+#
+# Game-state words (findings skill d2.md, "Movement on foot outdoors"):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 2 on foot outdoors
+1500 START
++90 START 8
+log Load Game: the card in A1, file 1, Yes
++200 A 8
++200 A 8
++60 UP 6
++30 A 8
++150 A 8
+wait-mem32 0x8C688E40 == 2 3000
+log on foot outdoors
++60 -
++0 - 100 y=-1
+log up: away from the camera
++100 -
++30 -
+log B alone, standing
++0 B 8
++60 -
+log B alone, walking up
++0 - 30 y=-1
++0 B 8 y=-1
++0 - 30 y=-1
++30 -
+log back + B: the game's turn round
++0 B 8 y=1
++0 - 110 y=1
++180 -
+log straight back, no B: she steers round
++0 - 150 y=-1
++90 -
+log back, then B a moment later: turn round
++0 - 10 y=1
++0 B 8 y=1
++0 - 100 y=1
++180 -
++0 - 60 y=-1
++30 -
+log B held, then back: turn round
++0 B 20
++0 B 100 y=1
++180 -
+log the end
+exit

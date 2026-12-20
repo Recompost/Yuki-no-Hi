@@ -1,0 +1,45 @@
+# Boot -> park -> the souvenir-photo studio (save point, area HZ01A "Shop
+# Zone") -> save to the VMU in port A, slot 1 -> back in control.
+#   $env:ILLBLEED_RTC = "1000000000"
+#   $env:ILLBLEED_VMU = "<new or empty file>"     # receives ILLBLEED.SAV
+#   $env:ILLBLEED_INPUT_SCRIPT = "tools/input_scripts/park_save_photo.txt"
+# Then load it with title_load_game.txt (same ILLBLEED_VMU file).
+# Variables: see boot_to_attraction1.txt.  Vblanks: ILLBLEED_RTC=1000000000,
+# ILLBLEED_FAST=1, fresh VMU.
+include boot_to_gameplay.txt                                      # control at 949
+
+# 1. North until z < -130, turn right (east), walk east through the gap in the
+#    cemetery wall to x > 1895 (a short street east of the start).
+10 -
+wait-memf 0x8C168210 < -130 600 press=- every=1 frames=1 y=-1
+0 - 55 x=1
++0 - 1
+wait-memf 0x8C168208 > 1895 400 press=- every=1 frames=1 y=-1
+# 2. Turn right (south) and walk into the studio door at (1902, -43): area
+#    changes to HZ01A (vblank 1541).
+0 - 55 x=1
++0 - 1
+wait-mem32 0x8C1A40C4 == 0x8C0BB3E4 300 press=- every=1 frames=1 y=-1
+log in the photo studio (HZ01A)
+# 3. Inside (spawn at (140, -61) facing west): walk to the camera, A:
+#    "Want to take a souvenir photo?  Yes / No" (cursor on No); LEFT, A.
++200 -
++0 - 150 y=-1
++10 A
++120 LEFT
++40 A
+# 4. Save screen: A on port A ("Displays the contents of Memory Card in
+#    Slot 1"), A on save slot 1 -> "Saving ... Do not turn off the power".
+#    (The slot list fades in slowly; an A during the fade is ignored, hence
+#    the third A.  A fourth would ask "File already exists.  Overwrite?")
++200 A
++200 A
++200 A
++300 -
+log saved (slot 1)
+# 5. Leave the save screen and the studio prompt.
++0 B
++120 B
++120 B
++120 -
+log save script done

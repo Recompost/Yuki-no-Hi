@@ -1,0 +1,66 @@
+# D2 (USA): the 0.3.0 features together (test d2_modern_encounter; 16:9,
+# Enhanced; the Mountain Hut card, D2_FREE_ROAM_CARD, the test copies it): on
+# foot outdoors with modern movement and the right-stick camera, the MAP from the
+# quick item list, back to play, then walk until the first random encounter
+# (encounters on) and fire until the fight is over.  This encounter's enemies
+# run coroutine resume points the tank route's fight never reaches (0x8C17A1CC
+# .. 0x8C17A772: interpreted before 0.3.0's config/d2/extra_functions.txt
+# additions).
+#   0x8C688E40 mode mask: 2 on foot outdoors, 0x01 fight, 0x20 scene
+#   0x8C3C80C4 quick list state (2 up), 0x8C3C80F4 selected item (0x17 MAP A)
+#   0x8C3C70BC status screen open, 0x8C3C7130 its page (0x40 map), 0x8C3C710C 2 map shown
+# The camera at the door looks along heading -98; the tank route walks -20:
+# the stick up-left (x -0.98, y up 0.21) walks there in modern.
+1500 START
++90 START 8
+log Load Game: the card in A1, file 1, Yes
++200 A 8
++200 A 8
++60 UP 6
++30 A 8
++150 A 8
+wait-mem32 0x8C688E40 == 2 3000
+log on foot outdoors
++60 -
++0 - 300 x=-0.98 y=-0.21
+log modern: up-left from the camera's view
++300 -
++30 -
++0 - 45 rstick=1,0
+log the right-stick camera turned (standing)
++45 -
++30 -
++0 - 120 y=-1
+log modern: up, away from the turned camera
++120 -
++30 -
+log L, Right to MAP A, A
++0 L 20
+wait-mem32 0x8C3C80C4 == 2 60
+wait-mem32 0x8C3C80F4 == 0x17 300 press=RIGHT every=20
++20 - 10
++0 A 6
++0 - 30
+wait-mem32 0x8C3C70BC == 1 300
+wait-mem32 0x8C3C7130 == 0 60
+wait-mem32 0x8C3C7130 == 0xFF 600
+wait-mem32 0x8C3C7130 == 0x40 600
+wait-mem32 0x8C3C710C == 2 2
+log the map is shown (from the item)
++120 -
++0 B 6
+wait-mem32 0x8C3C7130 == 0xFF 300
++30 -
++0 B 6
+wait-mem32 0x8C3C70BC == 0 600
+wait-mem32 0x8C688E40 == 2 600
+log back in play: R3 (RS, the game's camera), then walking until an encounter
++30 RS 6
++60 -
+wait-mem32 0x8C688E40 & 1 12000 press=- every=1 frames=1 y=-1
+log the encounter
++600 -
+wait-mem32 0x8C688E40 & 0x20 6000 press=A every=8
+log the fight is over
++300 -
+exit

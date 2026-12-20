@@ -1,0 +1,10 @@
+# D2 (USA): the pad's Back + RB / LB quick chord over the boot
+# (CMakeLists.txt: qm_chord_once_d2, ILLBLEED_PAD_QUICK_CHORD=1).  Back held,
+# LB, then RB added and LB let go while Back stays down: one quick load and no
+# quick save (the chord fired on every change, and the save replaced the load
+# still waiting for its safe point).  The run ends at vblank 900.
+300 BACK 30
+302 LB 6
+305 RB 10
+900 -
+exit

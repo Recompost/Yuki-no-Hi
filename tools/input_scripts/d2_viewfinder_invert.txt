@@ -1,0 +1,22 @@
+# D2 (USA): the photo viewfinder with "Invert first-person up / down"
+# (look_invert_y = 1; test d2_viewfinder_invert, the state of d2_viewfinder):
+# the right stick up looks down, down looks up; left / right are not flipped.
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 & 0x80000 3000
+wait-mem32 0x8C4AD028 == 3 600
+wait-mem32 0x8C4AD02C == 0 600
++10 -
+log the right stick up, inverted: looks down
++0 - 30 rstick=0,-1
+wait 0
+wait-memf 0x8C4AD0E0 <= -7.99 4
+log the right stick down, inverted: looks up
++0 - 30 rstick=0,1
+wait 0
+wait-memf 0x8C4AD0E0 >= 7.99 4
+log the right stick left: yaw up as ever
++0 - 30 rstick=-1,0
+wait 0
+wait-memf 0x8C4AD0DC >= 7.99 4
++0 - 1
+exit

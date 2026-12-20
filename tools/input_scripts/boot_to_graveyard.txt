@@ -1,0 +1,47 @@
+# Boot -> park -> the graveyard (area HZ07A) -> the Horror Monitor pickup.
+# Every leg waits on game variables (walk-to reads the player position and
+# the camera), so it does not depend on vblank timing.
+#   $env:ILLBLEED_INPUT_SCRIPT = "tools/input_scripts/boot_to_graveyard.txt"
+#   $env:ILLBLEED_VMU = "<new or empty file>"
+#
+# Route (x, z; north = -z): from the park start (1605, -30) north to the
+# cross path at z -122, west past the stone steps up to the terrace at
+# (1393, -119) (the spot of the user's flicker.ilbstate), then south-west
+# along the terrace to the graveyard door at (1274, -443) (ENTEXIT.DAT
+# record).  The graveyard starts at (499, -717) with a message box (A
+# dismisses it); the music word 0x8C16777C stays 0 during play.  The way in is up
+# the steps to (487, -494), round the wall's east end at x 505, west along
+# the walled path at z -404 and through its gap at x 389 into the inner
+# graveyard.  The Horror Monitor lies east of (425.5, -334.4): walking
+# into it faces it (heading 0xC000 = east), A picks it up.
+#
+# The walk-to timeouts stop the script (and a headless run, exit code 3)
+# if a leg goes wrong.
+include boot_to_gameplay.txt                                      # control ~949
+
+walk-to 1605 -122 4 300
+walk-to 1393 -119 4 900
+log terrace (flicker spot)
+walk-to 1274.3 -442.7 3 1500
+wait-mem32 0x8C1A3968 == 0x00010007 600
+log entered the graveyard (HZ07A)
+wait-mem32 0x8C16777C == 4 300
+wait-mem32 0x8C16777C == 0 1200 press=A every=40
+log graveyard: player in control
+walk-to 487.5 -494 3 600
+walk-to 478 -451 3 300
+walk-to 505 -430 3 300
+walk-to 505 -404 3 300
+walk-to 460 -404 3 300
+walk-to 389 -404 3 400
+walk-to 391 -372 3 200
+walk-to 410 -340 3 300
+walk-to 420 -334.5 1.5 300
+walk-to 445 -334.5 1 60 push
+log at the Horror Monitor
+# THE OTHERS index 7 (0x8C1A3CA7): the Horror Monitor count (cheats.c)
+wait-mem8 0x8C1A3CA7 == 1 600 press=A every=60
+log Horror Monitor picked up
+# the pick-up animation (player state 0x8C168220 = 25) ends by itself
+wait-mem8 0x8C168220 == 0 600
+log player free again

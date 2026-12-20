@@ -1,0 +1,64 @@
+Probe disc 3 (ILLBLEED RECOMP HW PROBE 3, T0000IRR, V3.000): what to expect
+==========================================================================
+
+Expected page 1 if the hardware matches the bit-exact model
+(third_party/sh4_fpu_approx) and our runtime's IEEE semantics (written by
+build3.py to build-dcprobe3/expected.txt; the row checksums are left out):
+
+ID TEST      RES  HASH      WRONG BLKS
+ 0 FSCA_RN   PASS F830735F      0    0
+ 1 FSCA_RZ   PASS F55D36F7      0    0
+ 2 RRA14_RN  PASS 358F5695      0    0
+ 3 RRA14_RZ  PASS 42810865      0    0
+ 4 RRAALL_RN PASS EDD0EDA1      0    0
+ 5 RRAALL_RZ PASS 70192490      0    0
+ 6 FIPR_RN   PASS 87C8E20C      0    0
+ 7 FIPR_RZ   PASS AA595BF2      0    0
+ 8 FIPR0_RN  PASS 2826D280      0    0
+ 9 FIPR0_RZ  PASS B65EEE5A      0    0
+10 FTRV_RN   PASS 24A63CA8      0    0
+11 FTRV_RZ   PASS 0B1F0814      0    0
+12 SPECIAL   PASS B5385DD8      0    0
+13 BASIC_RN  PASS D610509F      0    0
+14 BASIC_RZ  PASS 510C6728      0    0
+15 EDGE      PASS A41F00C2      0    0
+PASS 16  FAIL  0  FPU TRAPS      0
+
+What each FAIL would mean
+-------------------------
+0-1   FSCA differs from the model's table (published SHA-256s): the first
+      wrong angle is on page 2 (IN = FPUL; words 65536+ are cosines, shown
+      as the FPUL that was used).
+2-5   FSRRA differs.  2-3 only have block hashes: page 2 gives the first
+      wrong block b (inputs 0x3F800000 + b * 16384 ...); 4-5 give the exact
+      input.
+6-11  FIPR / FTRV differ from the model's truncated-product sum (our old
+      runtime rule differed on ~6 % of random vectors).  IN = vector index;
+      the operands are rebuilt by probe3_expect.c's generator (seed and
+      exponent bases in build3.py).  8-9 (DN = 0, denormal operands) is the
+      first hardware check of the model's DN = 0 path; TRAP > 0 there means
+      FIPR raised an FPU error trap (E) on denormals instead.
+12    Values or FPSCR after a special operand.  Page 4 lists up to 21 wrong
+      words; probe3_special_index.txt maps word -> case (each case is its
+      result words followed by the FPSCR).
+13-14 FADD .. FTRC differ from our runtime (SSE with FTZ/DAZ, fused FMAC,
+      saturating FTRC).  Page 3 rows 19-22 count wrong words per operation.
+15    Edge cases of the plain operations (DN = 1 underflow / tininess, signed
+      zeros, division by zero, FLOAT rounding, FTRC overflow / NaN): page 5;
+      probe3_edge_index.txt maps word -> case.
+
+Clock page (6)
+--------------
+Disc 2 (hw2) measured 12,468,404.7 TMU0 ticks per RTC second (-2527.6 ppm,
+i.e. Iphi = 199.49 MHz if TMU0 = Iphi / 16) and VGA 59.9383 Hz.  Disc 3
+repeats this over 20 s and adds the CPU's own cycle counter:
+  CPU CYCLES PER RTC S      about 199,49x,xxx  (confirms 199.49 MHz)
+  CPU CYCLES PER TMU TICK   16.0000            (confirms TMU0 = CPU / 16)
+A zero there means the performance counter did not run (it read 0 in our
+runtime until v0.6.0 and may in emulators; since v0.6.1 the runtime counts
+elapsed-time mode in CPU cycles, and the harness shows 199,494,332 and
+15.9999, as the hardware did).
+
+Not on this disc (candidates for disc 4): the DSP rows that were probe
+artefacts on disc 2 (redo with the fixed loader), and MMIO / cache timing
+for the clock correction.

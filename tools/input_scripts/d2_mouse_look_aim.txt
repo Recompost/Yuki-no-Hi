@@ -1,0 +1,80 @@
+# D2 (USA): the mouse in the first-person look outdoors and in a fight's aim
+# (runtime/src/d2_game.c look_mouse / aim_mouse; test d2_mouse_look_aim).
+# A free-roam save on the memory card (D2_FREE_ROAM_CARD; the test copies it),
+# Continue, Laura on foot in the snow.  Enhanced (first_person_toggle): a Y
+# press keeps the look; the mouse turns it right (yaw to the game's -30) and
+# up (pitch to +30); Y leaves it.  Then walk on (tank movement) until an
+# encounter (the sight moves by itself there, so the mouse first takes it to
+# the border, 8 from the edge): the mouse puts the fight's sight where it
+# points, at once (no easing: 6 vblanks after the last movement it is there
+# to the pixel), and it stays while the mouse rests.  Then the mouse right
+# and the pad's stick left: the pad takes the sight, and with the stick let go
+# it stays where the pad left it.  Run with combat_edge_turn 0: pushed past
+# the border, no turn.
+# mouse=dx,dy: counts a vblank (run with combat_mouse_sensitivity 40: 0.088 degrees a
+# count, 0.828 pixels of the 640).
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 2 on foot, 3 this fight
+#   0x8C3C7FF4  the outdoor look's yaw (B 0x8C3C7FB4 + 0x40; right is negative)
+#   0x8C3C7FF8  its pitch (+0x44; up is positive)
+#   0x8C4C54B4  the fight's sight on the 640x480 screen: x, +4 y (320, 240)
+1500 START
++90 START 8
++200 A 8
++200 A 8
++60 UP 6
++30 A 8
++150 A 8
+wait-mem32 0x8C688E40 == 2 3000
++120 -
+log Y pressed: the look
++0 Y 8
++0 - 40
+log the mouse right
++0 - 30 mouse=20,0
+wait-memf 0x8C3C7FF4 <= -29.9 30
+log the mouse up
++0 - 30 mouse=0,-20
+wait-memf 0x8C3C7FF8 >= 29.9 30
+log Y pressed again: out of the look
++0 Y 8
++0 - 60
+log walking until an encounter
+wait-mem32 0x8C688E40 & 1 12000 press=- every=1 frames=1 y=-1
+log the encounter
+wait-mem32 0x8C688E40 == 3 600
++200 -
+log the mouse far left: the sight at the border, no turn (combat_edge_turn 0)
++0 - 60 mouse=-20,0
+wait 6
+wait-memf 0x8C4C54B4 == 8 2
+log the mouse right
++0 - 20 mouse=20,0
+wait 6
+log the sight is there at once, and stays
+wait-memf 0x8C4C54B4 > 337 2
+wait-memf 0x8C4C54B4 < 341 2
+wait 60
+wait-memf 0x8C4C54B4 > 337 2
+wait-memf 0x8C4C54B4 < 341 2
+log the mouse far up, then down
++0 - 60 mouse=0,-20
++0 - 20 mouse=0,10
+wait 6
+wait-memf 0x8C4C54B8 > 172 2
+wait-memf 0x8C4C54B8 < 176 2
+log the sight followed
+log the mouse right again, then the pad's stick left
++0 - 30 mouse=20,0
+wait 90
+wait-memf 0x8C4C54B4 > 440 2
++0 - 60 x=-1
+wait 1
+wait-memf 0x8C4C54B4 < 200 2
+log the pad's stick moved the sight left; let go
++90 -
+wait-memf 0x8C4C54B4 < 200 2
+log the sight stayed where the pad left it: the mouse's place dropped
+log done
+exit

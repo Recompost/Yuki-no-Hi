@@ -1,0 +1,73 @@
+# D2 (USA): LB with lb_map on (Enhanced; d2_game.c "The map from LB"; tests
+# d2_lb_map, d2_lb_map_off).  The run's save state is a player's, riding the
+# snowmobile at rest on disc 2 (D2_SNOWMOBILE_STATE; the test copies it to
+# start.ilbstate, a player's state is never in the repository).  R (the
+# trigger) is the throttle, L the brake, A gets off.  LB, RB and BACK are the
+# host pad's buttons (hostpad.c: LB the game's own map button on foot, its
+# mapping L riding; RB remapped to Y by Enhanced; Back the quick menu's).
+#   1. LB at rest on the snowmobile: L (the brake) reaches the game, no map
+#      (the map while riding went in 0.6.1: LB is L there, as on the console)
+#   2. Back + LB, then Back + RB (pad_quick_chord): the quick load (none
+#      saved yet: nothing loads, the run goes on) and the quick save only: no
+#      map, no first-person look
+#   3. full throttle, then LB with R still held: L again, no map; the ride goes on
+#   4. off the snowmobile (A), on foot in the snow: LB opens the map, B back
+#   5. RB: the first-person look (Y) on, RB again: off
+#   6. a plain Back: the quick menu as ever; Back again closes it
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the mode mask: 0x0A riding (2 on foot + 8), 2 on foot
+#   0x8C3C70BC  the status screen: 1 while open
+#   0x8C3C7FB4  the outdoor first person's context: 1 while the view runs
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0xA 3000
++30 -
+log 1. LB at rest: L
++0 LB 6
++120 -
+wait-mem32 0x8C3C70BC == 0 2
+wait-mem32 0x8C688E40 == 0xA 2
++30 -
+log 2. Back + LB: the quick load chord (no quick save yet: nothing to load)
++0 BACK 4
++0 BACK+LB 6
++0 BACK 4
++60 -
+log Back + RB: the quick save chord
++0 BACK 4
++0 BACK+RB 6
++0 BACK 4
++120 -
+wait-mem32 0x8C3C70BC == 0 2
+wait-mem32 0x8C688E40 == 0xA 300
+log 3. full throttle, then LB with R held: L
++0 R 120
++0 R+LB 6
++0 R 60
++0 - 120
+wait-mem32 0x8C3C70BC == 0 2
+log riding again
+log 4. off the snowmobile: LB on foot
+wait-mem32 0x8C688E40 == 0xA 600
+wait-mem32 0x8C688E40 == 2 1200 press=A every=30 frames=6
++60 -
++0 LB 6
+wait-mem32 0x8C3C70BC == 1 300
++240 -
++0 B 6
+wait-mem32 0x8C3C70BC == 0 300
+wait-mem32 0x8C688E40 == 2 300
++60 -
+log 5. RB: the first-person look
++0 RB 8
+wait-mem32 0x8C3C7FB4 == 1 60
++90 -
++0 RB 8
+wait-mem32 0x8C3C7FB4 == 0 120
++60 -
+log 6. Back: the quick menu
++0 BACK 6
++60 -
++0 BACK 6
++60 -
+exit

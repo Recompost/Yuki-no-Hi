@@ -1,0 +1,39 @@
+# D2 (USA): the story's change from disc 1 to disc 2 the way a player meets
+# it (runtime/src/d2_game.c change_disc_screen; test d2_disc_change_12_real).
+# From a player's save state just before the gas can that starts disc 1's
+# last series of scenes (D2_DISC1END_STATE, with its memory card
+# D2_DISC1END_CARD; the test SKIPs without them, a player's state is never in
+# the repository): she walks to the can and picks it up, the scenes and the
+# movie play (about 43,000 vblanks, unpaced), disc 1's last event runs the
+# continue task, its change-disc screen asks for disc 2 and is hidden (run
+# unpaced, the picture covered) while the automatic swap puts disc 2 in, and
+# disc 2's first scene starts.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask: 0x8000 the continue task, 0x20 a scene
+#   0x8C3C8098  the disc the change-disc screen asks for
+loadstate start.ilbstate
++20 - 15 y=-1
++5 A 8
++20 - 15 y=-1
++5 A 8
++20 - 15 y=-1
++5 A 8
++20 - 15 y=-1
++5 A 8
++20 - 15 y=-1
++5 A 8
++20 - 15 y=-1
++5 A 8
++20 - 15 y=-1
++5 A 8
++20 - 15 y=-1
++5 A 8
+wait-mem32 0x8C688E40 & 0x100000 9000
+log the gas can picked up: the scenes, then the movie
+wait-mem32 0x8C3C8098 == 2 50000
+log the change-disc screen asks for disc 2
+wait-mem32 0x8C688E40 & 0x20 1200
+log a scene from disc 2
++300 -
+exit

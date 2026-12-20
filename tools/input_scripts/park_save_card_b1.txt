@@ -1,0 +1,39 @@
+# Boot -> park -> the souvenir-photo studio -> save to the memory card in
+# port B (card B1: illbleed.ini vmu_cards = 2) -> back in control, exit.
+# The same walk as park_save_photo.txt; on the save screen RIGHT moves the
+# port selector from A to B (the game's FUN_8C01CB30), then the same A's.
+#   $env:ILLBLEED_VMU_CARDS = "2"
+#   $env:ILLBLEED_RTC = "1000000000"
+#   $env:ILLBLEED_VMU = "<new folder>\vmu_a1.bin"   # B1 is vmu_b1.bin beside it
+#   $env:ILLBLEED_INPUT_SCRIPT = "tools/input_scripts/park_save_card_b1.txt"
+# Used by tools/vmucards_check.py (ctest vmucards_save_b1).
+include boot_to_gameplay.txt                                      # control at 949
+
+10 -
+wait-memf 0x8C168210 < -130 600 press=- every=1 frames=1 y=-1
+0 - 55 x=1
++0 - 1
+wait-memf 0x8C168208 > 1895 400 press=- every=1 frames=1 y=-1
+0 - 55 x=1
++0 - 1
+wait-mem32 0x8C1A40C4 == 0x8C0BB3E4 300 press=- every=1 frames=1 y=-1
+log in the photo studio (HZ01A)
++200 -
++0 - 150 y=-1
++10 A
++120 LEFT
++40 A
+# Save screen: the port selector starts on A ("Memory Card in Slot 1");
+# RIGHT to port B, then A on it, A on save slot 1, a third A for the fade.
++200 RIGHT
++40 A
++200 A
++200 A
++300 -
+log saved to B1 (slot 1)
++0 B
++120 B
++120 B
++120 -
+log save script done
+exit 0

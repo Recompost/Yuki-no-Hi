@@ -1,0 +1,29 @@
+# D2 (USA): no cutscene fast-forward in the game's own pause
+# (runtime/src/d2_game.c ff_paused; test d2_ff_paused).  New game; in the
+# opening's first in-engine scene (Kimberly in bed) a 20-vblank Start press
+# pauses the scene (the game's pause).  Start then held for 60 vblanks is
+# the game's: it unpauses at once, and no fast-forward hold is counted, not
+# even after the unpause while Start is still held (0.5.6 counted it in the
+# pause: the hold ring and ">>" showed and the paused scene stood still).
+# A later 30-vblank hold starts the fast-forward as usual.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x20 in a scene
+#   0x8C2EF230  1 while a scene is paused (Start), else 0
+1500 START
++90 START
+wait-mem32 0x8C688E40 == 0x2020 3000
+log the bed scene
++60 START 20
++0 -
+wait-mem32 0x8C2EF230 == 1 60
+log paused by a 20-vblank Start press
++30 START 60
++0 -
+wait-mem32 0x8C2EF230 == 0 2
+log unpaused by the 60-vblank Start, no fast-forward
++30 START 30
++0 -
++60 -
+log the 30-vblank hold
+exit

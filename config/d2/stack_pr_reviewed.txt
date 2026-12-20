@@ -1,0 +1,46 @@
+# D2 (USA): functions tools/scan_stack_pr.py flags that were reviewed and are
+# safe as translated (ctest scan_stack_pr_d2 fails on any other).  The
+# coroutine restore 0x8C06133C and save 0x8C0613D8 are in unwinds.txt and
+# returns_twice.txt.  One address per line, with why.
+
+# SHC's block move: a computed jmp @r3 into a ladder of moves with r3 pushed;
+# the ladder pops it and returns (balanced; the ladder entries are in
+# pointer_functions.txt)
+0x8C05F06C  # movmem: jmp @r3 into the ladder with R15 at entry-4
+0x8C05F078  # movmem (second entry), the same ladder
+0x8C05F110  # the same shape, a second ladder at 0x8C05F15E..
+
+# Cache operations that jump to their own code's uncached (P2) alias and
+# return from there on the caller's frame; the runtime has no caches, the
+# dispatcher maps the alias to the translation
+0x8C10B4F4  # SR.IMASK=15, then jmp to the P2 alias of 0x8C10B520
+0x8C10F4F4  # cache block loop (ocbi), entered from the P2 jump with the frame up
+0x8C10F626  # its register save / restore half
+0x8C10F6A0  # the epilogue that restores SR and pops the frame
+0x8C10F748  # the same three for the next cache routine
+0x8C10F87A
+0x8C10F8F4
+0x8C10F99C
+0x8C10FACE
+0x8C10FB48
+0x8C10FBA4  # jmp to the P2 alias with R15 at entry-4
+
+# Writes into its own incoming stack arguments (the caller's outgoing
+# argument words, the callee's to use under the SH-4 calling convention)
+0x8C1323F0  # stores r1 at entry R15+0 (the 5th argument's word)
+0x8C1A7A74  # stores r1 at entry R15+8
+
+# Shinobi's exception / interrupt entry and the fiber switch's body: never
+# run translated (the runtime takes interrupts natively; the fiber switches
+# 0x8C1B3650 / 0x8C1B3690 / 0x8C1B386C / 0x8C1B3884 are HLE, hle.txt)
+0x8C1B01F4  # exception entry (VBR+0x100 copy source): banks, its own stack
+0x8C1B0518  # interrupt entry (VBR+0x600 copy source)
+0x8C1B36E0  # syFbrSwitchToFiber's context save / restore (R15 from the fiber)
+0x8C1B388E  # syFbrDelayedSwitchToFiber's tail
+
+# Stores a callback's address into a structure on its own frame: the
+# callbacks 0x8C0E1ADA and 0x8C0E415C are not function entries (code right
+# after another function's rts), so if they are called they run interpreted;
+# the route checks fail on that ("[interp] no translated function")
+0x8C0E1B96  # stores 0x8C0E1ADA at entry R15-196 and -148
+0x8C0E41F8  # stores 0x8C0E415C at entry R15-196 and -148

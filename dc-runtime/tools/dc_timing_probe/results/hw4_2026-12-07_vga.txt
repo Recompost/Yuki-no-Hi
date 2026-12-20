@@ -1,0 +1,272 @@
+Probe disc 4 (ILLBLEED RECOMP HW PROBE 4, T0000IR4, V4.000) on real hardware, 2026-12-07
+Console: user's Dreamcast, VGA (Retro-Bit adapter), GDEMU-type drive, openMenu.
+Transcribed from the photos (originals: <photos>, not in the repo).
+
+Photos: photo 1 = page 1, photo 2 = page 2, ... photo 13 = page 13 (one photo
+per page, in order; none missing, none duplicated). Every row below passes its
+checksum (check_rows.py --probe2): 205 of 205 rows on the first reading, none
+unreadable. Page 13 completed: no row stayed on "RUNNING" (the "STUCK ON
+RUNNING" line is the page's fixed footnote); TA DMA and TA STR timed out (T1)
+without hanging the bus.
+
+Page 1 CLOCK: CPU, TMU0, VBLANK VS AICA RTC
+RTC START 5BFC891D  SECONDS   5       75
+EDGES   5  JUMPS   0  GLITCH   0      F1
+TK/S MIN 12468369 MAX 12468395        06
+VBLANKS   299  SPAN   61990063        5F
+TMU TICKS TOTAL   62341906            55
+TMU TICKS PER RTC S 12468381.2        70
+TMU ERROR VS RTC  -2529.5 PPM         87
+VBLANK HZ BY RTC    59.9382           04
+VBLANK HZ BY TMU    60.0902           CA
+CPU CYCLES PER RTC S  199494092       F1
+CPU CYCLES PER TMU TICK  15.9999      19
+CABLE 0 VGA  STATUS 0 CCR 0101        D3
+PMC RUNS 1 (0: CYCLES = TMU X 16)     07
+CLOCK TEST DONE
+
+Page 2 AICA DSP REDO 1/3: HW VS OUR MODEL
+ID NAME             HW   OURS M
+ 0 MUL 0.5      002000 002000 =       9E
+ 1 OVF+ SH0     007FFF 007FFF =       41
+ 2 OVF+ SH1     007FFF 007FFF =       61
+ 3 OVF+ SH2     00FFDC 00FFDC =       E1
+ 4 OVF+ SH3     00FFEE 00FFEE =       BF
+ 5 MID SH0      001232 001232 =       F5
+ 6 MID SH1      002465 002465 =       71
+ 7 MID SH2      002465 002465 =       6F
+ 8 MID SH3      001232 001232 =       EF
+ 9 OVF- SH0     008000 008000 =       39
+10 OVF- SH2     000023 000023 =       CB
+11 NEGB TMP     00E91A 00E91A =       10
+12 ZERO         00048D 00048D =       74
+13 YSEL2        000918 000918 =       8E
+14 YSEL3        000D00 000D00 =       A6
+15 FRC SH0      000918 000918 =       15
+16 FLT W BIG    001119 001119 =       3B
+17 FLT W SML    006123 006123 =       C2
+18 FLT W NEG    009000 009000 =       8F
+19 FLT R        00FF5A 00FF5A =       F9
+
+Page 3 AICA DSP REDO 2/3
+ID NAME             HW   OURS M
+20 ADRS INP     00B000 00B000 =       D8
+21 ITP ADR      00D000 00D000 =       1C
+22 ITP ADR+1    00C000 00C000 =       13
+23 ITP FRC      002000 002000 =       CE
+24 RING SAME    000000 000000 =       65
+25 RING DLY     000004 000004 =       F7
+26 TEMP DLY     00FFFC 00FFFC =       2A
+27 MIXS2        00C080 00C080 =       9D
+28 MIXS3 OVF    000202 000202 =       4C
+29 MIXS4 L13    00E040 00E040 =       97
+30 MIXS5 TL     00E040 00E040 =       D6
+31 EXTS0        000000 000000 =       DD
+32 EFREG0       002000 002000 =       C5
+33 MIXS2 REG    03F800 03F800 =       FA
+34 MIXS3 REG    0FDFE0 0FDFE0 =       BE
+35 MEMS3 FLT R  00A550 00A550 =       68
+36 MEMS8 ADRS   500000 500000 =       8C
+37 MEMS9 ITP    300000 300000 =       F5
+38 MEMS10 ITP1  400000 400000 =       37
+39 MEMS11 SAME  98C000 675C00 X       B3
+
+Page 4 AICA DSP REDO 3/3, MEMS, STRAY
+ID NAME             HW   OURS M
+40 MEMS12 DLY   98BC00 675800 X       3E
+41 ACC KEEP     001000 001000 =       D6
+42 ZERO INS     000000 000000 =       55
+43 EVEN MWT     002000 002000 =       30
+44 EVEN MRD     00C000 00EDCC X       07
+45 MRD+1 IWT    00EB98 000000 X       3A
+46 MRD+2 IWT    008001 008001 =       C9
+47 MRD+3 IWT    00FFF8 00EDCC X       65
+48 MRD+4 IWT    00FFF8 00C000 X       F7
+49 MEMS13 EVEN  EB9800 123400 X       FB
+50 MEMS14 +1    FFFB98 000000 X       FB
+51 MEMS15 +2    7FFF00 7FFF00 =       9A
+52 MEMS16 +3    0007FF 123400 X       C7
+53 MEMS17 +4    0007FF 400000 X       6A
+STRAY      0 FIRST 000000 EXP    0    3C
+
+Page 5 MEMORY READS (CPU CYCLES)
+NAME      CYC/IT   U  MIN/OP  MED/OP
+MEASOVH    25.00   1   25.00   25.00  9D
+EMPTYLP     3.00   1    3.00    3.00  DB
+LDHIT      10.00   8    1.25    1.25  E4
+LDMISS    132.29   8   16.53   16.53  DF
+LDSEQ      28.29   8    3.53    3.53  A2
+PREFLD     17.29   8    2.16    2.16  E6
+LDP2      131.19   8   16.39   16.39  F7
+VR32LD    746.46   8   93.30   93.31  6F
+VR64LD    783.05   8   97.88   97.89  66
+VR64LDD  1561.38   8  195.17  195.24  20
+PVRRD     614.54   8   76.81   76.81  66
+SBRD      146.74   8   18.34   18.34  5F
+G2FIFO    146.74   8   18.34   18.34  C9
+AICARD   2028.43   8  253.55  253.69  06
+ARAMRD   2033.98   8  254.24  254.26  F8
+ARAMRDW  1458.71   8  182.33  182.42  42
+TMURD     160.00   8   20.00   20.00  C7
+PMCRD      26.00   8    3.25    3.25  E2
+OCRAMLD    10.00   8    1.25    1.25  4B
+PMC 1  PMC CYC PER TMU TICK  15.9996  D9
+
+Page 6 MEMORY WRITES, STORE QUEUES
+NAME      CYC/IT   U  MIN/OP  MED/OP
+STHITWT    80.64   8   10.08   10.08  73
+STHITCB    10.00   8    1.25    1.25  BA
+STSEQWT    80.77   8   10.09   10.09  7D
+CBMISS    337.18   8   42.14   42.22  5C
+STP2       80.76   8   10.09   10.09  86
+STP2ALU    12.08   1   12.08   12.08  A3
+ALU8REF    11.00   1   11.00   11.00  28
+VR32ST    191.99   8   23.99   23.99  D7
+VR64ST    197.74   8   24.71   25.11  06
+VR64STD   398.59   8   49.82   50.23  E0
+SQVR32     76.91   1   76.91   76.92  E4
+SQVR64     82.92   1   82.92   83.11  A2
+SQRAM      14.19   1   14.19   14.19  FE
+PVRWR     192.01   8   24.00   24.00  2C
+SBWR       80.43   8   10.05   10.05  CD
+AICAWRW   965.33   8  120.66  120.77  EA
+ARAMWRW   969.21   8  121.15  121.29  0F
+OCRAMST    10.00   8    1.25    1.25  74
+PMC 1  PMC CYC PER TMU TICK  15.9993  D6
+
+Page 7 CACHE, CODE FETCH, MEMCPY
+NAME      CYC/IT   U  MIN/OP  MED/OP
+IC2K     1029.19  64   16.08   16.08  7B
+IC16K   13512.09 512   26.39   26.40  1D
+MCPYPL     84.04   1   84.04   84.22  52
+MCPYMCA    54.20   1   54.20   54.20  F0
+OCBWB      34.38   1   34.38   34.38  18
+OCBI       26.33   1   26.33   26.33  C2
+TASB      241.94   8   30.24   30.24  A2
+LDUSEP2   133.05   8   16.63   16.63  05
+PMC 1  PMC CYC PER TMU TICK  15.9991  D4
+
+Page 8 SH-4 INTEGER PIPELINE
+NAME      CYC/IT   U  MIN/OP  MED/OP
+NOP32      19.00  32    0.59    0.59  9B
+ADDIND     35.00  32    1.09    1.09  D9
+ADDDEP     35.00  32    1.09    1.09  A9
+ADDMOV     19.00  32    0.59    0.59  76
+ADDLD      19.00  32    0.59    0.59  D0
+LDUSE      36.00  32    1.12    1.12  37
+LDUSE1     36.00  48    0.75    0.75  85
+SHAD       35.00  32    1.09    1.09  FF
+MULL       35.00  16    2.18    2.18  4F
+MULLDEP    57.00   8    7.12    7.12  E3
+DMULS      35.00  16    2.18    2.18  A4
+MACW       20.00   8    2.50    2.50  BE
+TSTBT      35.00  16    2.18    2.18  D0
+BTTAKEN    36.00  16    2.25    2.25  19
+BFSDS      59.00  16    3.68    3.68  4B
+BRA        43.00  16    2.68    2.68  1F
+BSRRTS     51.00   8    6.37    6.37  AE
+JSRRTS     51.00   8    6.37    6.37  A6
+BRAF       51.00  16    3.18    3.18  A6
+SRSWAP     59.00   8    7.37    7.37  56
+PMC 1  PMC CYC PER TMU TICK  15.9993  D6
+
+Page 9 SH-4 FPU SINGLE PRECISION
+NAME      CYC/IT   U  MIN/OP  MED/OP
+FADDDEP    96.00  32    3.00    3.00  32
+FADDIND    34.00  32    1.06    1.06  2E
+FMULDEP    96.00  32    3.00    3.00  95
+FMULIND    34.00  32    1.06    1.06  91
+FMACDEP    96.00  32    3.00    3.00  60
+FMACIND    34.00  32    1.06    1.06  5C
+FDIVDEP    96.00   8   12.00   12.00  EB
+FDIVIND    80.00   8   10.00   10.00  96
+FDIVOVL    19.00   1   19.00   19.00  65
+FSQRDEP    88.00   8   11.00   11.00  0B
+FIPRDEP    64.00  16    4.00    4.00  3F
+FIPRIND    24.00  16    1.50    1.50  67
+FTRVDEP    56.00   8    7.00    7.00  76
+FTRVIND    32.00   8    4.00    4.00  4A
+FSCA       32.00   8    4.00    4.00  C8
+FSRRDEP    96.00  16    6.00    6.00  84
+FSRRIND    48.00  16    3.00    3.00  F3
+FMOVRR     34.00  32    1.06    1.06  A4
+FLTTRC     64.00   8    8.00    8.00  2B
+FCMPBT     51.00  16    3.18    3.18  09
+PMC 1  PMC CYC PER TMU TICK  15.9994  D7
+
+Page 10 FPU DOUBLE, FMOV, TRAPA, IRQ
+NAME      CYC/IT   U  MIN/OP  MED/OP
+DADDDEP   128.00  16    8.00    8.00  7A
+DADDIND    96.00  16    6.00    6.00  A4
+DMULDEP   128.00  16    8.00    8.00  77
+DMULIND    96.00  16    6.00    6.00  07
+DDIVDEP   100.01   4   25.00   25.00  54
+DSQRDEP    96.01   4   24.00   24.00  01
+FCNVSD     64.00   8    8.00    8.00  CA
+FMOV64     34.00  32    1.06    1.06  66
+FMOV64L    18.00  16    1.12    1.12  E8
+FMOV64S    18.00  16    1.12    1.12  01
+FMOV32L    18.00  16    1.12    1.12  89
+FSCHG      18.00  16    1.12    1.12  53
+FRCHG      18.00  16    1.12    1.12  92
+LDSFPSC    32.00   8    4.00    4.00  52
+TRAPA     336.56   8   42.07   42.07  0B
+IRQBASE    35.00  32    1.09    1.09  FE
+IRQTMU1    35.62  32    1.11    1.11  04
+IRQ  2334 CYC/IRQ  +35.06 TRAP 163840 96
+PMC 1  PMC CYC PER TMU TICK  15.9995  D8
+
+Page 11 ARM7 KERNELS (512 CYC PER SAMPLE)
+NAME    SAMPLS   CYC/IT IN   CPI   MS
+LOOP     12191    32.50  2 16.25  280 8A
+ALU16    12191   162.54 18  9.03  280 B2
+LDR8     10394   194.22 10 19.42  240 DC
+STR8     12191   162.54 10 16.25  280 7E
+LDM2X8   11637   186.19  4 46.54  270 90
+STM2X8   11175   178.80  4 44.70  260 9C
+MUL8      6850   128.00 10 12.80  160 0D
+REGRD8    3016   193.02 10 19.30   70 C4
+REGWR8    2515   160.96 10 16.09   60 7D
+CALL4    12178   227.55 10 22.75  280 6F
+RESET CPSR 200000D3 BOOTS   1/ 16     7C
+RESET R13 0000B000 R14 0000689C       6E
+SAMPLS 0 = NO ANSWER IN 3 S
+
+Page 12 ARM7 UNDER SH-4 LOAD, FIQ
+NAME    SAMPLS   CYC/IT    FIQS    MS
+SH4 RD   13018   173.57       0   294 24
+SH4 WR   14695   195.93       0   332 F2
+SH4 REG  12193   162.57       0   275 F8
+64 CH    12388   165.17       0   290 EC
+FIQ TA       0     0.00       0  3000 7A
+FIQ SMP      0     0.00       0  3000 E7
+ALU16 KERNEL; COMPARE ARM1 ROW ALU16
+
+Page 13 G2 NO-WAIT, DMA, TA (RISKY)
+NAME      CYC/IT   U  MIN/OP  MED/OP
+AICAWR    832.71   8  104.08  104.71  1A
+ARAMWR    844.62   8  105.57  106.03  82
+ARAMW1    102.36   1  102.36  104.71  6D
+TEST       CYCLES   CYC/B    MB/S OK
+G2 TO     1738199  26.522    7.52 Y1  D7
+G2 FROM   2600866  39.686    5.02 Y1  DE
+CH2 TEX     97724   0.372  535.13 Y1  60
+TA SQ      430555   1.642  121.45 Y1  DF
+TA DMA  ######### #######    0.01 T1  27
+TA STR  ######### #######    0.01 T1  A0
+STUCK ON RUNNING: PHOTO + REPORT ROW
+PMC 1  PMC CYC PER TMU TICK  15.9799  5A
+
+What it says (details: probe4_analysis.md)
+- Clock as disc 3 (199,494,092 CPU cycles per RTC second over 5 s; disc 3
+  199,494,333 over 20 s); VGA 59.9382 Hz by the RTC.
+- DSP: all 39 rows of program P1 plus EFREG0, both MIXS registers and MEMS 3/8/9/10
+  equal our model; stray writes 0. MEMS11/12 (ring buffer, change every sample)
+  differ by 0x400 like ours. P2's memory-read latency rows differ (rows 44, 45, 47-50,
+  52, 53).
+- ARM7: every memory access (instruction fetch included) costs ~8.13 cycles of the
+  512 per sample, an internal cycle ~3.8; the ARM is 4.6-8.1x slower than our model.
+  Both FIQ tests timed out (as in Flycast).
+- G2 DMA 26.5 (to AICA) / 39.7 (from) cycles per byte, not 4. CH2 DMA 0.372 cycles
+  per byte. TA by store queues 52.6 cycles per 32-byte unit. TA by CH2 DMA timed
+  out (the emulators complete it); TA by plain stores timed out (as both emulators).

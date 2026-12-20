@@ -1,0 +1,50 @@
+# Changelog
+
+Yuki no Hi's releases, newest first.
+
+## v1.0.0
+
+The first public release. *D2* (Dreamcast, USA) runs natively on Windows, built
+on your PC from your own four discs. It has been played through in its entirety,
+from the opening to the ending, across all four discs.
+
+Choose **Original** for the game as on the Dreamcast, or **Enhanced** for the
+features below. Each one can also be switched on or off by itself in Settings.
+
+### Cutscenes and discs
+- **Fast-forward cutscenes:** most of the story is played live by the game, not
+  recorded as video. These scenes cannot be skipped, but holding Start runs them at
+  about twice the speed. Nothing is left out.
+- **Skip recorded movies:** the pre-recorded videos, such as the opening, can be
+  skipped by holding Start for a second.
+- **Automatic disc swaps:** when the game asks for another disc, it gets it. A new
+  game started while a later disc is in loads disc 1 by itself.
+- **Fast loading:** disc reads finish almost at once.
+
+### Picture
+- **Widescreen** up to 32:9, with the 3D view wider instead of stretched.
+- **Higher resolutions** up to 8 times the Dreamcast's, with anti-aliasing and
+  sharp text and menus.
+- **Smoother busy scenes:** the game keeps its 30 frames a second in places where
+  the Dreamcast dropped to 20 to 26.
+
+### Controls
+- **Direct aiming** in fights with the mouse or the left stick: the sight stays where
+  you leave it. The handgun still aims by itself until you take over.
+- **Turn to the next target** with LB / RB, A / D, the mouse wheel, or by pushing the
+  mouse past the edge of the screen.
+- **A camera on the right stick or the mouse,** on foot outdoors and in first person.
+- **Modern movement** outdoors: Laura walks where you point the stick.
+- **Keyboard and mouse** throughout, with every key rebindable.
+- **A light rumble** for footsteps in the snow.
+
+### Saves and assists
+- **Quick saves** anywhere, with a picture of each and five older ones kept.
+- **Assists,** all off until you switch them on: no random encounters, invincibility,
+  one-hit kills and infinite ammo.
+
+### Setup
+- Setup checks every file of all four discs, builds the game on your PC and
+  installs it. The disc images are not needed afterwards.
+- It supports the **USA release** only (MK-51036, V1.000). No game data is
+  included or downloaded.

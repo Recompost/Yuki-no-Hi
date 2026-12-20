@@ -1,0 +1,6 @@
+# The start screen (overlay.cpp draw_start; test start_screen_pad_start): the
+# overlay test draws it at each frame dump with a key pressed on its first
+# frame (ILLBLEED_OVERLAY_TEST_PRESS) and logs what it picks.  The game only
+# needs to reach a few dumps.
++700 - 1
+exit 0

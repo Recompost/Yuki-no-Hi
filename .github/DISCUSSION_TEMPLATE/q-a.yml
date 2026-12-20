@@ -1,0 +1,14 @@
+# Discussions category "Q&A" (the slug must match the category's).
+title: "[Question] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Questions about setting up or playing Yuki no Hi. Found a bug? Use the bug report
+        instead (F12 in the game, or Settings > Help).
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true

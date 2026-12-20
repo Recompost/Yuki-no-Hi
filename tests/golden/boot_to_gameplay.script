@@ -1,0 +1,11 @@
+# Golden-hash route (tools/golden.py): boot_to_gameplay.txt, then a few
+# hundred vblanks of walking.  The boot checkpoints (autoload message, title,
+# menu, intro) come from ILLBLEED_HASH_AT, set by tools/golden.py.
+include ../../tools/input_scripts/boot_to_gameplay.txt
+hash gameplay_start
+60 - 120 y=-1              # walk forward
++10 - 60 x=1               # turn right
++10 - 90 y=-1              # forward
++10 - 1
+hash gameplay_300
+exit

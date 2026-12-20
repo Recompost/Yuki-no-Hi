@@ -1,0 +1,39 @@
+# D2 (USA): the movie skip (runtime/src/d2_game.c; tools/d2_route_check.py,
+# test d2_movie_skip).  From the title menu, Opening Movie (UP from Start
+# Game; the automatic swap puts disc 4 in).  A short Start press still pauses
+# the movie and a second one resumes it; holding Start skips it back to the
+# title.  Then the movie again, skipped with Esc.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C3C7CF8  the title's phase: 0 PRESS START BUTTON, 1 the menu, 3 a movie
+#   0x8C4ACD98  the movie player's status (2 playing, 3 ended: MWE_PLY_STAT_*)
+#   0x8C4AD00C  the movie task's pause flag (its context 0x8C4ACFF0 + 0x1C)
+1500 START
++60 UP
++60 START
+log Opening Movie: the swap to disc 4, then the movie
+wait-mem32 0x8C4ACD98 == 2 1500
++300 START 8
+log a short Start press: the game's pause
+wait-mem32 0x8C4AD00C == 1 60
++120 -
+wait-mem32 0x8C3C7CF8 == 3 10
+wait-mem32 0x8C4ACD98 == 2 10
++10 START 8
+log a second press: resumed
+wait-mem32 0x8C4AD00C == 0 60
++120 START 70
+log Start held: skipped
+wait-mem32 0x8C3C7CF8 == 0 900
+log back at the title
++60 START 8
+wait-mem32 0x8C3C7CF8 == 1 300
+log the menu keeps Opening Movie selected
++60 START 8
+wait-mem32 0x8C4ACD98 == 2 1500
++300 - keys=Esc
+log Esc: skipped
+wait-mem32 0x8C3C7CF8 == 0 900
+log back at the title again
++60 -
+exit

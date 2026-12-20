@@ -1,0 +1,44 @@
+# Boot -> first controllable scene (Eriko at the park entrance, "Michael Reynold's
+# Virtual Horror ILLBLEED"), with a fresh VMU image.
+#   $env:ILLBLEED_INPUT_SCRIPT = "tools/input_scripts/boot_to_gameplay.txt"
+#   $env:ILLBLEED_VMU = "<new or empty file>"   # fresh: "Could not perform autoload."
+#
+# Format: see runtime/src/input_script.h.  Times are guest vblanks (the frame
+# numbers of ILLBLEED_DUMP_FRAMES).
+#
+# Runs follow the host clock (RTC, flash and VMU time stamps), so timings vary
+# by tens of vblanks from run to run; this script waits on game variables and
+# does not depend on them.  ILLBLEED_RTC=<Unix seconds> makes runs
+# bit-reproducible (then fixed-vblank scripts such as title_load_game.txt work).
+#
+# What happens (vblanks measured at commit 3ae447c+, ILLBLEED_FAST=1, fresh VMU):
+#   ~60    "Could not perform autoload." (no save on the VMU; Start dismisses it)
+#   ~200   AIA logo movie, then the real-time intro (Start skips both)
+#   title  ILLBLEED logo; "PRESS START BUTTON" is accepted only once that text
+#          is shown (~120 vblanks after the logo starts; earlier presses are
+#          ignored).  Unskipped boot: logo at ~1380, text at ~1500.
+#   Start  NEW GAME / LOAD GAME / OPTIONS menu, cursor on NEW GAME
+#   Start  NEW GAME: no VMU prompt.  The intro story follows in chapters, each
+#          skippable with Start: "18th Annual High School Speech Competition"
+#          (Eriko's speech), the white fade / green doors (Eriko, Randy
+#          Fairbanks, Kevin Kertsman), clouds, loading.
+#   game   fade-in with "AUTO FOLLOW CAMERA 1" (~vblank 885 with the presses
+#          below), control at ~949.
+#
+# Game state words used (found by diffing RAM dumps taken with `dump-ram`):
+#   0x8C0C4CA8  1 while a gameplay scene is up (fade-in and play); 0 at the
+#               title, in menus, in the intro and while VISITOR STATUS is open
+#   0x8C16777C  the first MIDI (music) handle's status (sdMidiGetStat; 1 playing,
+#               4/5 starting); used here only as a timing marker: the music starts
+#               when the player gets control.  It is NOT a control flag (v0.7.3)
+#
+# Start every 40 vblanks until the gameplay scene is up.  Pressing on would
+# open VISITOR STATUS, so it stops at the first sign of the scene (the fade-in).
+wait-mem32 0x8C0C4CA8 == 1 6000 press=START every=40
+log gameplay scene up (fade-in)
+# control: no presses while the fade-in runs
+wait-mem32 0x8C16777C == 1 600
+# still in the scene (not the VISITOR STATUS menu): if this times out, a Start
+# press landed in the fade-in and opened the menu
+wait-mem32 0x8C0C4CA8 == 1 120
+log in game: player in control

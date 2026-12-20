@@ -1,0 +1,25 @@
+# D2 (USA): cutscene fast-forward (runtime/src/d2_game.c; test
+# d2_cutscene_fast_forward).  New game; in the opening's first in-engine scene
+# (Kimberly in bed) nothing is pressed (watched); the dialogue is advanced with A as on the golden
+# route, until the first fight gives the player control.  The test runs this
+# and d2_cutscene_fast_forward.txt and requires the same guest-state hash at that
+# point: fast-forwarding runs every frame of the scene, so the state is the
+# one watching gives.  The hash is taken 180 vblanks after control, once
+# normal frames are drawn again: fast-forwarding draws only some of the
+# scene's renders (pvr_display.c), so the framebuffer matches only then.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x20 in a scene, 0x01 a fight
+1500 START
++90 START
+wait-mem32 0x8C688E40 == 0x2020 3000
+log the bed scene
++60 - 70
++0 -
+wait-mem32 0x8C688E40 & 1 40000 press=A every=40
+log control: the first fight
++180 -
+hash after
++0 -
+exit
+

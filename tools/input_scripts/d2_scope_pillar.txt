@@ -1,0 +1,17 @@
+# D2 (USA): the rifle's scope at 16:9 (runtime/src/d2_wide.c scope_seen,
+# pvr_rlist.c pvr_set_pillar; test d2_scope_pillar).  Needs a save state
+# looking through the scope (D2_SCOPE_STATE; the test copies it to
+# start.ilbstate, a player's state is never in the repository).  While the
+# scope's mask is drawn (njDrawSprite2D from 0x8C0C8360, njDrawPolygon2D from
+# 0x8C0C86F6) the picture beside the 4:3 centre is black; B leaves the
+# scope, the mask shrinks away and the wide picture comes back.
+#
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x00400000 with the rifle
+#               raised (also the second after the scope while it is lowered)
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 & 0x400000 3000
+wait 40
+log B: leave the scope
++0 B 6
+wait 150
+exit

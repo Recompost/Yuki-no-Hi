@@ -1,0 +1,11 @@
+# D2 (USA): guest functions the runtime replaces or wraps (format: config/hle.txt).
+# Addresses from tools/sigmatch.py against Illbleed's and SA2's SDK builds; the
+# 1999 Shinobi sg_syf2.src / sg_syfb.c and the runtime setjmp/longjmp are
+# byte-identical to Illbleed's (same sizes and patterns).
+0x8C062BA4  @setjmp                      # setjmp
+0x8C062AD4  sh4rt_longjmp                # longjmp
+0x8C1B3650  sh4rt_syfbr_switch           # syFbrSwitchToFiber
+0x8C1B3690  sh4rt_syfbr_switch           # syFbrSwitchToFiber2
+0x8C1B386C  sh4rt_syfbr_delayed_switch   # syFbrDelayedSwitchToFiber
+0x8C1B3884  sh4rt_syfbr_delayed_switch   # syFbrDelayedSwitchToFiber2
+0x8C2C4130  &sh4rt_addr_sygFbrCurrent    # sygFbrCurrent (a variable)

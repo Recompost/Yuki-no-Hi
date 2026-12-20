@@ -1,0 +1,70 @@
+# D2 (USA): the assist "Infinite ammo" (hostopt cheat_infinite_ammo,
+# d2_game.c ammo_entry / ammo_exit; test d2_ammo_on).  From a fight with every
+# weapon found (D2_FINAL_BOSS_STATE, the final boss; copied to start.ilbstate):
+# no bullets, two shells and two rounds of weapon 3 left (poked); each weapon is
+# picked from the weapon list and fired.  The handgun empties and reloads with
+# no bullet to load, the shotgun reloads twice and keeps its two shells, weapon
+# 3 keeps its rounds and fires with none.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x01 a fight
+#   0x8C3C80C4  the quick lists: 3 a fight at rest, 4 the weapon list
+#   0x8C3C8134  its cursor; 0x8C3C8130 the weapon in hand
+#   0x8C3C81D0  + 4 * item: the counts (2 shotgun, 3 the one without a
+#               magazine, 4 handgun; 0x8C3C8200 shells, 0x8C3C8204 bullets)
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 & 0x1 3000
+poke32 0x8C3C8204 0
+poke32 0x8C3C8200 2
+poke32 0x8C3C81DC 2
++60 -
+log choose weapon 4
+wait-mem32 0x8C3C80C4 == 4 900 press=R every=90 frames=6
++20 -
+wait-mem32 0x8C3C8134 == 4 900 press=RIGHT every=40 frames=6
++20 A 6
+wait-mem32 0x8C3C8130 == 4 200
+wait-mem32 0x8C3C80C4 == 3 600
++120 -
+log weapon 4 in hand
+wait-mem32 0x8C3C81E0 == 0 3000 press=A every=30 frames=6
+log weapon 4 empty
+wait-mem32 0x8C3C81E0 == 6 1500 press=A every=30 frames=6
+wait-mem32 0x8C3C8204 == 0 2
+log weapon 4 reloaded with no spare
+log choose weapon 2
+wait-mem32 0x8C3C80C4 == 4 900 press=R every=90 frames=6
++20 -
+wait-mem32 0x8C3C8134 == 2 900 press=RIGHT every=40 frames=6
++20 A 6
+wait-mem32 0x8C3C8130 == 2 200
+wait-mem32 0x8C3C80C4 == 3 600
++120 -
+log weapon 2 in hand
+wait-mem32 0x8C3C81D8 == 0 1500 press=A every=30 frames=6
+wait-mem32 0x8C3C81D8 == 1 1500 press=A every=30 frames=6
+wait-mem32 0x8C3C81D8 == 0 1500 press=A every=30 frames=6
+wait-mem32 0x8C3C81D8 == 1 1500 press=A every=30 frames=6
+wait-mem32 0x8C3C8200 == 2 2
+log weapon 2 reloaded twice, two spare kept
+log choose weapon 3
+wait-mem32 0x8C3C80C4 == 4 900 press=R every=90 frames=6
++20 -
+wait-mem32 0x8C3C8134 == 3 900 press=RIGHT every=40 frames=6
++20 A 6
+wait-mem32 0x8C3C8130 == 3 200
+wait-mem32 0x8C3C80C4 == 3 600
++120 -
+log weapon 3 in hand
++10 A 6
++400 A 6
++400 A 6
++400 -
+wait-mem32 0x8C3C81DC == 2 2
+log weapon 3 fired, two kept
+poke32 0x8C3C81DC 0
++10 A 6
++400 -
+wait-mem32 0x8C3C81DC == 0 2
+log weapon 3 fired with none left
+exit

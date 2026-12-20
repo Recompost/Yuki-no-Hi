@@ -1,0 +1,46 @@
+# Oracle hook points (recomp.py --hooks config/oracle_hooks.txt; used only by
+# oracle builds, see runtime/src/oracle.c and tools/oracle/*.py). Each listed function calls
+# sh4rt_hook(c, addr) at entry; runtime/src/oracle.c counts entries per
+# address, captures state at the checkpoints chosen by ILLBLEED_ORACLE_AT and
+# logs every entry to trace.txt when ILLBLEED_ORACLE_TRACE=1.
+# tools/oracle/flycast_capture.py puts a breakpoint on the same addresses.
+#
+# Checkpoint anchors (game logic, not wall time):
+0x8C010000  # 1ST_READ.BIN entry: boot state handed over by the BIOS (k=0 only)
+0x8C02E10C  # main
+0x8C05E4AC  # game mode loop (called once by main after init)
+0x8C05E650  # per-frame function: pdExecPeripheralServer, then waits for the vsync flag 0x8C1A4FB2
+#
+# Trace-only points (order of disc/VMU/sound activity)
+0x8C0D41CA  # gdFsOpen
+0x8C0D3B78  # gdFsReqRd32
+0x8C065E36  # buInit
+0x8C066F68  # buMountDisk
+0x8C06640C  # buGetDiskInfo
+0x8C066B88  # buLoadFile
+0x8C066C00  # buSaveFile
+0x8C0D1E1C  # sdDrvInit
+0x8C0D6176  # njInitSystem
+0x8C0DA8AC  # ADXT_StartAfs
+0x8C0DA93C  # ADXT_StartFname
+#
+# Trace-only points of the boot sequence (with flycast_capture.py --trace-time
+# and our t= field, they time each init step on the syTmr count)
+0x8C0D54E0  # syHwInit
+0x8C0E01C4  # syTmrInit
+0x8C0D4A2C  # syMallocInit
+0x8C0D4ED0  # syRtcInit
+0x8C0D2B28  # gdFsInit
+0x8C0D38D0  # gdFsChangeDir
+0x8C0F3B0C  # kmInitDevice
+0x8C0F3B9C  # kmSetDisplayMode
+0x8C0D7DC6  # njInitTexture
+0x8C0D4368  # pdInitPeripheral
+0x8C0E0818  # kdInitSystem
+0x8C0D0D28  # sdMemBlkCreate
+0x8C0D1214  # sdMultiUnitDownload
+0x8C0DBEB8  # sdArm7ResetKeep
+0x8C0DC76C  # sdSndMemClear
+0x8C0DC454  # sdMemBlkTransfer
+0x8C0DBF28  # sdArm7ResetRel
+0x8C0DDD4C  # sdSysErrTrap; sound library errors (r4 = the failing API, r5 = SDE_ERR)

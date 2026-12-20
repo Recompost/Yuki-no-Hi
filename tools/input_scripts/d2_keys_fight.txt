@@ -1,0 +1,62 @@
+# D2 (USA): the keyboard and mouse in a fight and its menus (runtime/src/
+# d2_keys.c, d2_game.c aim_mouse; test d2_keys_fight).  A free-roam save on
+# the memory card (D2_FREE_ROAM_CARD; the test copies it), Continue, walk to
+# an encounter.  F / middle button the item menu, the wheel and A / D one
+# entry a notch or a push, the right button closes it and does not open the
+# weapon menu while held on; R / right button the weapon menu, Q closes it;
+# the mouse under a menu neither steps it nor moves the sight, which is where
+# the mouse left it after; the left button fires.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the mode mask: 3 this fight, 0x103 with a menu open
+#   0x8C3C80C4  the menu: 2 items, 4 weapons, 3 none (a fight)
+#   0x8C4C54B4  the sight's x on the 640x480 screen
+1500 START
++90 START 8
++200 A 8
++200 A 8
++60 UP 6
++30 A 8
++150 A 8
+wait-mem32 0x8C688E40 == 2 3000
++120 -
+log walking until an encounter
+wait-mem32 0x8C688E40 & 1 12000 press=- every=1 frames=1 y=-1
+wait-mem32 0x8C688E40 == 3 600
++200 -
+log the mouse right
++0 - 12 mouse=20,0
++90 -
+wait-memf 0x8C4C54B4 > 440 2
+log F: the item menu
++0 - 4 keys=F
+wait-mem32 0x8C3C80C4 == 2 30
++30 -
+log the mouse under the menu
++0 - 10 mouse=-20,0
++20 -
+log one notch, then D
++0 - 1 wheel=-1
++30 -
++0 - 30 keys=D
++20 -
+log the right button closes it
++0 - 40 keys=Mouse2
++0 -
+wait-mem32 0x8C3C80C4 == 3 2
+log the sight is where the mouse left it
++60 -
+wait-memf 0x8C4C54B4 > 440 2
+log the right button again: the weapon menu; Q
++0 - 8 keys=Mouse2
+wait-mem32 0x8C3C80C4 == 4 30
++30 - 4 keys=Q
+wait-mem32 0x8C3C80C4 == 3 30
++30 -
+log the middle button: the item menu; Q
++0 - 8 keys=Mouse3
+wait-mem32 0x8C3C80C4 == 2 30
++30 - 4 keys=Q
+wait-mem32 0x8C3C80C4 == 3 30
+log done
+exit

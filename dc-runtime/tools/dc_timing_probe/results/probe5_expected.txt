@@ -1,0 +1,219 @@
+Probe disc 5 (ILLBLEED RECOMP HW PROBE 5, T0000IR5, V5.000): what each page
+measures, what to expect, and the pages as our runtime shows them.
+
+Run: about 30 s of tests (each page is shown for 4 s as its tests finish:
+1 SETUP, 2 SOUND RAM CLEAR, 3 MAPLE 1, 4 MAPLE 2, then page 2 again after the
+last, riskiest clear), then the viewer starts on page 1's QR code.
+  A = next page, B = previous page, Y = QR <-> text view of the same page,
+  X on page 6 = play the optional test tones (about 40 s).
+  No controller on port A: the screens cycle by themselves, 8 s each
+  (QR, text, next page's QR, ...).
+Scan every page's QR code with a phone camera (pages 1-5; page 6 is static
+text), or photograph each page; qr_decode5.py turns the photos back into
+text, checks every checksum and lines them up against this file:
+  <venv>\Scripts\python tools/dc_timing_probe/qr_decode5.py <photos folder> \
+      --expected tools/dc_timing_probe/results/probe5_expected.txt --out hw5.txt
+The text view is the fallback (every data row ends in a 2-digit checksum,
+the disc-2 rule over non-space characters; in the QR text the checksum is
+written " #XY"). Each QR ends in "PCK xxxxxxxx" = FNV-1a 32 of the text
+before it; page 5's TOTAL = FNV-1a 32 of the P1-P4 PCK words (LE).
+
+If the disc stops with page 2 showing "W32 NW RUNNING ...", the clear
+without any FIFO wait hung the G2 bus: photograph page 2 (pages 1-4 are
+complete at that point, but the QR viewer never starts).
+
+Our runtime gives no hardware timing (1 cycle per SH-4 instruction plus
+fixed device costs, Maple DMA completes at once): the pages below are for
+checking that the disc works and for comparing after the hardware run.
+
+PAGE 1 SETUP
+  Cable/mode, CCR (0909 = caches on), PMC (1 = cycle counts from the
+  performance counter, 0 = TMU0 x 16). VBL120: TMU0 ticks over 120 vblanks
+  and the field rate by a nominal 12.5 MHz TMU0 (disc 3/4 hardware: VGA
+  59.938 Hz true, TMU -2528 ppm, so expect ~60.09 here); CYC/VBL CPU cycles
+  per vblank (hardware ~3,328,000), PMC/TK 15.9999.
+  Maple DEVINFO in one DMA to A, A1, A2, B, C, D: response code (05 device
+  info, FF no device), function word, first 16 characters of the product
+  name. The owner's setup: controller in A with a VMU in A1 and (perhaps) a
+  Jump Pack in A2. PAD A / MEMORY CARD A1 = 1 when present; the A1 read
+  tests on pages 3/4 only run when A1 reports the storage function.
+
+PAGE 2 SOUND RAM CLEAR (questions: how long the game's clear takes, and
+  whether our timing model of G2 writes, FIFO waits and G2 DMA holds)
+  Columns: milliseconds, CPU cycles per 32-bit word (DMA: per 4 bytes),
+  OK = 64 marker words across the range read back zero (Y / N / T = DMA
+  timeout), IT/MS = ARM7 loop iterations per ms during the test (one decimal;
+  0 = ARM held).
+  SDK 2M  the game's sdSndMemClear shape: syG2Write's C loop (variables on
+          the stack, 32-bit word from a source pointer with step 0), G2
+          FIFO wait + AICA FIFO wait every 8th word, ARM7 held. This is the
+          number the runtime's sound RAM clear should take. Flycast gives
+          461.6 ms in-game, our runtime 398.9 ms in-game (timing.md); disc 4
+          measured ~104 CPU cycles per posted 32-bit G2 write, which alone
+          makes 2 MB ~273 ms.
+  W32 W8  tight loop, FIFO wait then 8 x mov.l
+  W32 W1  FIFO wait before every mov.l
+  W16 W8  16-bit stores (2x the writes)
+  DMA 2M  G2 DMA, 32 x 64 KB from a zero buffer (disc 4: 26.5 cycles per
+          byte to AICA, so ~280 ms)
+  SDK PT  the SDK loop over 0x10000-0x1FFFFF (ARM held), the range the
+          ARM-running tests can clear without overwriting the ARM's code
+  SDK SP  same, ARM7 running a branch-to-self
+  SDK LD  same, ARM7 running a sound-RAM load/store loop (counts in IT/MS):
+          how much an active ARM7 slows SH-4 writes and vice versa
+  W32 LD, DMA LD  tight loop / DMA with the ARM7 load loop
+  W32 NW  32-bit stores with no FIFO wait at all (run last, after Maple)
+  ARM IDLE LOOP IT/MS  the ARM7 load loop alone for 100 ms (SH-4 waiting
+          on TMU0), the baseline for the LD rows.
+
+PAGE 3 MAPLE 1 (question: how long the game's Maple DMA takes and where in
+  the field it ends)
+  Each test: 32 DMAs, each started right after vblank-in (as the game's
+  kdVbInHandler does), registers as the game sets them (MDTSEL 0, MSYS
+  C3500000, MDAPRO 615540FF). MIN / MED / MAX microseconds from MDST = 1 to
+  ISTNRM bit 12 (Maple DMA end), L0 / L1 = median scanline (SPG_STATUS) at
+  the start and when bit 12 was seen, RC = response code of frame 1.
+  GAME4   the game's every-vblank frame: GETCOND to A + DEVINFO to B, C, D
+  ACOND   GETCOND to A alone; AINFO .. DINFO DEVINFO to one port
+  A1INFO, A2INFO  DEVINFO to sub-units 1 and 2 of port A
+  A1MINF  GETMINFO (read only) to the VMU in A1; A1BRD BREAD (read only)
+          of block 255 (520-byte answer). Nothing is ever written to a
+          memory card; the Jump Pack only gets DEVINFO.
+  Rough expectations (not measured before): 2 Mbit/s; a GETCOND answer
+  (12 bytes + header) well under 0.1 ms on the wire; DEVINFO answers 112
+  bytes; empty ports wait for the MSYS timeout; BREAD ~0.5 KB, ~2-3 ms.
+
+PAGE 4 MAPLE 2
+  MDST: median microseconds until SB_MDST reads 0 (vs the interrupt bit on
+  page 3), TO: DMAs with no end interrupt within 50 ms, N: frames in the
+  DMA, CODES: response codes of up to 4 frames (frame 1 in the low byte).
+  Then the answer words 1-2 of the last GAME4 run (function, buttons) and
+  of A1MINF (function, first word of the media info).
+
+PAGE 5 SUMMARY: page checksums and the TOTAL.
+
+PAGE 6 FILTER (optional, X): the tone sequence in gen/tones.txt (channel 0,
+  MVOL 15, DISDL 15): 3 sync beeps, 1 kHz sine and noise unfiltered, noise
+  through the game's filter values (FLV 1902 Q4 and Q0), a FLV sweep
+  1000-1FF8 at Q4, a Q sweep 0-31 at FLV 1800, a 64-sample saw (the game's
+  pitch, OCT -1 FNS 329) and noise with the game's whole envelope (AR31 RR9,
+  FLV 1902 -> 1FF8, FAR 21, FD1R/FD2R/FRR 25), the saw unfiltered as the
+  reference, 3 sync beeps. Capture: see README "Probe disc 5". Our runtime's
+  rendering of the same sequence (AUTO_FILTER build, ILLBLEED_AUDIO_WAV):
+  RMS (left channel) per step: sine 5792; noise unfiltered 9450; noise FLV
+  1902 Q4 ~2000, Q0 ~1650; FLV 1000/1400/1800/1C00/1FF8 at Q4 ~415 / ~830 /
+  ~1600 / ~3950 / ~9480; FLV 1800 Q0/4/8/16/24/31 ~1380 / ~1600 / ~1850 /
+  ~2650 / ~3900 / ~5450; saw with game envelope 4650 (the filter is fully
+  open at FLV 1FF8, identical to the unfiltered saw 4650); noise with the
+  game envelope ~7750 during the hold, then the RR9 release.
+
+The pages as our runtime shows them (probe_harness, -D AUTO=1, the QR codes
+of the screen dumps decoded with qr_decode5.py; identical to the payload
+the disc encoded). Machine-readable for qr_decode5.py --expected:
+==== runtime pages ====
+---- page 1 ----
+ILLBLEED HW PROBE 5 V5.000 PAGE 1/6
+SETUP: VIDEO, CLOCK, MAPLE DEVICES
+CABLE 0 VGA CCR 0909 PMC 1 #92
+VBL120 TK 24863574 HZ 60.3292 #75
+CYC/VBL 3315142 PMC/TK 15.9999 #9D
+MAPLE DEVINFO: RC FN NAME
+A RC 05 FN 01000000 Dreamcast Contro #31
+A1 RC 05 FN 0E000000 Visual Memory #A4
+A2 RC 05 FN 00010000 Puru Puru Pack #99
+B RC FF FN 00000000 - #92
+C RC FF FN 00000000 - #71
+D RC FF FN 00000000 - #50
+PAD A 1 MEMORY CARD A1 1 #0D
+HZ: BY A NOMINAL 12.5 MHZ TMU0
+CARD: READ-ONLY COMMANDS ONLY
+PCK BC01713D
+---- page 2 ----
+ILLBLEED HW PROBE 5 V5.000 PAGE 2/6
+SOUND RAM CLEAR (2 MB, ALL ZERO)
+TEST MS CYC/4B OK IT/MS
+SDK 2M 76.87 29.2 Y 0.0 #5D
+W32 W8 4.59 1.7 Y 0.0 #BE
+W32 W1 18.39 7.0 Y 0.0 #B5
+W16 W8 9.85 3.7 Y 0.0 #86
+DMA 2M 42.06 16.0 Y 0.0 #43
+SDK PT 74.47 29.2 Y 0.0 #1A
+SDK SP 74.47 29.2 Y 0.0 #61
+SDK LD 74.47 29.2 Y 2542.2 #D1
+W32 LD 4.45 1.7 Y 3268.2 #AD
+DMA LD 40.75 16.0 Y 2590.9 #B7
+W32 NW 3.61 1.3 Y 0.0 #FA
+ARM IDLE LOOP IT/MS 2512.2 #BE
+SDK=GAME LOOP, W8/W1=FIFO WAIT /8 /1
+PT/SP/LD: LAST 2M-64K (ARM CODE AT 0)
+SP/LD=ARM SPINS/RUNS A LOAD LOOP
+NW=NO FIFO WAIT IT/MS=ARM LOOPS/MS
+PCK 8BB7B48B
+---- page 3 ----
+ILLBLEED HW PROBE 5 V5.000 PAGE 3/6
+MAPLE DMA FROM VBLANK-IN (US)
+TEST MIN MED MAX L0 L1 RC
+GAME4 0 0 0 520 520 08 #96
+ACOND 0 0 0 520 520 08 #95
+AINFO 0 0 0 520 520 05 #86
+BINFO 0 0 0 520 520 FF #20
+CINFO 0 0 0 520 520 FF #FF
+DINFO 0 0 0 520 520 FF #DE
+A1INFO 0 0 0 520 520 05 #D7
+A2INFO 0 0 0 520 520 05 #B6
+A1MINF 0 0 0 520 520 08 #74
+A1BRD 0 0 0 520 520 08 #F4
+US FROM MDST=1 TO ISTNRM BIT 12
+L0/L1 SCANLINE AT START/END
+RC 08 DATA 05 INFO FF NONE
+PCK 895D3907
+---- page 4 ----
+ILLBLEED HW PROBE 5 V5.000 PAGE 4/6
+MAPLE DMA: MDST, TIMEOUTS, ANSWERS
+TEST MDST TO N CODES
+GAME4 0 0 4 FFFFFF08 #BA
+ACOND 0 0 1 FFFFFF08 #B6
+AINFO 0 0 1 FFFFFF05 #A7
+BINFO 0 0 1 FFFFFFFF #41
+CINFO 0 0 1 FFFFFFFF #20
+DINFO 0 0 1 FFFFFFFF #FF
+A1INFO 0 0 1 FFFFFF05 #F8
+A2INFO 0 0 1 FFFFFF05 #D7
+A1MINF 0 0 1 FFFFFF08 #95
+A1BRD 0 0 1 FFFFFF08 #15
+MDST US, TIMEOUTS, FRAMES, RC X4
+GAME4 A 01000000 0000FFFF #C0
+A1MINF 02000000 000000FF #A6
+PCK 2854CF2C
+---- page 5 ----
+ILLBLEED HW PROBE 5 V5.000 PAGE 5/6
+SUMMARY: PAGE CHECKSUMS
+PG NAME LEN PCK
+P1 SETUP 498 BC01713D #84
+P2 SOUND RAM CLEAR 588 8BB7B48B #34
+P3 MAPLE 1 465 895D3907 #31
+P4 MAPLE 2 450 2854CF2C #07
+TOTAL P1-P4 8010EF98 #C3
+QR VERSION 20-M CAPACITY 666 #E7
+SCAN THE QR CODE OF EVERY PAGE,
+A = NEXT PAGE, Y = TEXT VIEW.
+EACH QR ENDS IN PCK = FNV-1A OF
+ITS TEXT; TOTAL = FNV OF P1-P4.
+NO PAD: SCREENS CYCLE EVERY 8 S.
+PAGE 6 (TONES) IS OPTIONAL.
+PCK E368BC55
+---- page 6 ----
+ILLBLEED HW PROBE 5 V5.000 PAGE 6/6
+OPTIONAL: AICA FILTER TEST TONES
+PRESS X ON THIS PAGE TO PLAY
+ABOUT 40 S OF TEST TONES THROUGH
+THE AICA FILTER (GAME SETTINGS:
+FLV 1902>1FF8, Q4, FAR 21).
+
+FOR AN AUDIO CAPTURE (ELGATO).
+START THE RECORDING FIRST AND
+TURN THE VOLUME DOWN: NOISE.
+STARTS AND ENDS WITH 3 BEEPS.
+SEE README: PROBE DISC 5.
+PLAYED 0 TIMES #89
+PCK 37959EF4

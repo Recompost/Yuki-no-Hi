@@ -1,0 +1,33 @@
+# D2 (USA): the end of the final boss's dark phase fast-forwarded (test
+# d2_boss_dark_end_ff).  From D2_BOSS_DARK_STATE: the COMPACT is used from the
+# item list while the voice plays (A picks it, A again uses it), then a Start
+# hold runs the closing voice and stops as the fight goes on.
+#
+# Game-state words (findings skill d2.md "The final boss's dark phase"):
+#   0x8C688E40  the game's mode mask: 0x01 a fight (the whole dark phase)
+#   0x8C3C8250  the COMPACT's count (item 0x20), given as the voice starts
+#   0x8C688F18  the story bits S + 0xD8: 0x20 once the COMPACT was used
+#   0x8C4C1018  the event flags 0x20..0x3F: 0x02000000 in the dark phase
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0x1 3000
+wait-mem32 0x8C3C8250 == 1 3000
++600 -
+wait-mem32 0x8C3C80C4 == 2 900 press=L every=90 frames=6
++20 -
+wait-mem32 0x8C3C80F4 == 0x20 1500 press=RIGHT every=40 frames=6
++40 A 6
+wait-mem32 0x8C3C80C4 == 8 60
++300 A 6
+wait-mem32 0x8C688F18 & 0x20 300
+log the item is used
++200 -
+log hold
++1 START 30
+wait-mem32 0x8C4C1018 < 0x86000000 6000
+log the light is back
++800 -
+hash fight
+dump-ram fight.bin
++20 -
+log the fight goes on
+exit

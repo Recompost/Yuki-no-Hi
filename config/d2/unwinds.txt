@@ -1,0 +1,10 @@
+# D2 (USA): guest functions that may return to their caller's caller
+# (recomp.py --unwinds; a call to one is followed by a return from the caller
+# when the callee's rts did not come back to the call).  One per line.
+0x8C06133C  # D2's coroutine restore: with a saved context (from 0x8C0613D8, see
+            # returns_twice.txt) it swaps the caller's saved PR on the stack for
+            # 0x8C0613B4, runs the continuation on the caller's frame (its
+            # epilogue pops that frame), then rts to the saved PR: the caller
+            # has returned.  Without this the caller ran on with its frame
+            # popped and R15 28 bytes high, until the main loop's stack reached
+            # the vectors at VBR 0x8C00F400 (the outdoor-fight lock-up of 0.2.0)

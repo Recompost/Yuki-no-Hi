@@ -1,0 +1,31 @@
+# D2 (USA): a random encounter outdoors, the game's own (test
+# d2_random_encounter; the assist off, as by default).  Needs the card of
+# d2_free_camera (D2_FREE_ROAM_CARD: the first file saved at the Mountain Hut;
+# the test copies it): Load Game, then on foot outside the hut, Kimberly
+# walks about in the snow until the game's step check rolls an encounter.  The run stops where the fight starts, at the mode bit the
+# encounter sets before its fade (0x40000000), and hashes the guest state
+# there: the assist off must leave that hash as it was in 0.2.0.
+# d2_no_random_encounter.txt walks the same way with the assist on.
+#
+# Game-state words (findings skill d2.md, "Random encounters"):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 2 on foot outdoors,
+#               0x40000000 a random encounter is starting (0x8C0F22CC)
+1500 START
++90 START 8
+log Load Game: the card in A1, file 1, Yes
++200 A 8
++200 A 8
++60 UP 6
++30 A 8
++150 A 8
+wait-mem32 0x8C688E40 == 2 3000
+log on foot outdoors
++60 -
++0 - 300 y=-1
++0 - 300 x=1
++0 - 300 y=-1
++0 - 300 x=-1
+wait-mem32 0x8C688E40 & 0x40000000 3000 press=- every=200 frames=200 y=-1
+log random encounter starts
+hash encounter
+exit

@@ -1,0 +1,93 @@
+id,category,fact,value,units,conditions,method,samples_spread,source,commonly_assumed,stillbleed_status
+clk_cpu_hz,clock,SH-4 core clock (Iphi) per AICA RTC second,199494333,Hz,"VGA; caches on; one console",Performance counter 1 over whole RTC seconds,20 s,disc 3 p6 (hw3_2026-12-06_vga.txt),200000000,applied v0.6.1 (7ea05f5)
+clk_cpu_hz_rep,clock,SH-4 core clock repeat,199494092,Hz,"VGA; caches on; one console",Performance counter 1 over whole RTC seconds,"5 s; 1.2 ppm from disc 3",disc 4 p1 (hw4_2026-12-07_vga.txt),200000000,
+clk_cpu_per_tmu,clock,CPU cycles per TMU0 tick,15.9999,cycles,"TMU0 at Pphi/4",PMC count / TMU0 count,"20 s and 5 s",disc 3 p6; disc 4 p1,16,applied v0.6.1 (TMU = CPU/16)
+clk_tmu_d2,clock,TMU0 ticks per RTC second,12468404.7,ticks/s,"VGA",TMU0 count across whole RTC seconds,"90 s; per second 12468378..12468440; 1 glitch",disc 2 p1 (hw2_2026-12-06_vga.txt),12500000,
+clk_tmu_d3,clock,TMU0 ticks per RTC second,12468396.0,ticks/s,"VGA",TMU0 count across whole RTC seconds,"20 s; per second 12468378..12468408",disc 3 p6,12500000,
+clk_tmu_d4,clock,TMU0 ticks per RTC second,12468381.2,ticks/s,"VGA",TMU0 count across whole RTC seconds,"5 s; per second 12468369..12468395",disc 4 p1,12500000,
+clk_tmu_err,clock,TMU0 error against the RTC,-2528.3,ppm,"VGA",From TMU0 ticks per RTC second,"discs 2/3/4: -2527.6/-2528.3/-2529.5",disc 3 p6,0,applied v0.6.1
+vid_vga_hz,video,VGA field rate by the RTC,59.9383,Hz,"VGA 640x480",Vblank count across whole RTC seconds,"5395 fields/90 s (disc 2); 1198/20 s (disc 3); disc 4 59.9382 (299/5 s)",disc 2 p1; disc 3 p6; disc 4 p1,59.94 (or 60),applied v0.6.1 as 59.9401 Hz (30 ppm residual queued)
+vid_vga_hz_tmu,video,VGA field rate timed by a nominal 12.5 MHz TMU0 (artefact),60.0902,Hz,"VGA",Vblank count timed with TMU0 assuming 12.5 MHz,"disc 1: 60.090",disc 2 p1; disc 1,,not a real rate: the CPU clock is 0.25% slow
+vid_vga_field_cyc,video,VGA field length in CPU cycles (derived),3328330,cycles,"VGA",Field period by RTC x CPU clock; by TMU0 x 16,"3328328..3328334 by RTC",probe4_analysis.md p1,about 3336670 at 200 MHz,runtime uses 3328230 (queued fix)
+aica_rate_vs_tmu,aica,AICA output samples against TMU0,+2560.3,ppm,"OCT 0 FNS 0; one interval of 12500023 ticks",CA advance over a TMU0 interval,"one interval; about 23 ppm per sample",disc 2 p8,,
+aica_rate_hz,aica,AICA output rate per RTC second (derived),44101.2,Hz,"derived from aica_rate_vs_tmu and clk_tmu_d2",Arithmetic,"+26 ppm; about one sample of resolution",disc 2 p1 and p8,44100,modelled as exactly 44100 per RTC second (v0.6.1)
+aica_pitch,aica,CA advance per output sample,(1024+FNS)/1024*2^OCT,samples,"OCT -3..+2; FNS 0 0x155 0x200 0x3FF",CA advance over TMU0 intervals,"7 settings; within +-1 sample per row",disc 2 p8,,matches
+aica_tmu_per_sample,aica,TMU0 ticks per AICA sample (derived),282.72,ticks,"",12468396 / 44100,,disc 3 p6,283.4 at 12.5 MHz,runtime 282.73
+env_krs15,aica,Envelope with KRS 15,key-rate scaling off,,"AR10 D1R14 DL8 D2R10 RR15 FNS 0",Channel monitor 0x2810 every 80 ms (3537 samples),22 samples x 2 channels,disc 2 p7,,applied v0.5.1 (7472de4)
+env_krs_neg,aica,Envelope with KRS 0 and OCT -2,no rate change (KRS+OCT clamped at 0 or OCT unused),,"as env_krs15",Compared with the KRS 15 channel: identical at all 22 samples,22 samples,disc 2 p7,(KRS+OCT)*2+... unclamped,applied v0.5.1 (7472de4)
+env_period_r20,aica,Envelope step period at effective rate 20,250-256,samples per step,"",Fit to monitor rows,22 rows,disc 2 p7,,applied v0.5.1
+env_period_r28,aica,Envelope step period at effective rate 28,64.0,samples per step,"",Fit to monitor rows,22 rows,disc 2 p7,,applied v0.5.1
+env_period_r30,aica,Envelope step period at effective rate 30,42.6,samples per step,"",Fit to monitor rows,22 rows,disc 2 p7,,applied v0.5.1
+env_attack,aica,Envelope attack step,L -= (L >> 4) + 1 from 0x280,,"rate 20: 66 steps = 380 ms",Fit to monitor rows (254 98 35 10 exact),22 rows,disc 2 p7,continuous exponential,applied v0.5.1
+env_release_end,aica,Envelope end of decay/release,level >= 0x3C0 ends (monitor 0x1FFF),,"",Monitor rows (887 at 1600 ms; 0x1FFF at 1680 ms),22 rows,disc 2 p7,0x3FF,applied v0.5.1
+env_kyonex,aica,KYONEX takes effect,at the next sample,,"",Monitor read right after the KYONEX write,,disc 2 p7,,applied v0.5.1
+mixs_gain,aica,MIXS send gain to the DSP,127/128,ratio,"TL 0 IMXL 15 envelope 0; ((s<<4)*127)>>7",DSP reads MIXS; 0x4000 sample gives 0x3F800,"disc 2 and disc 4 rows",disc 2 p5-6; disc 4 p3,1,applied v0.5.1 (7b0a937)
+mixs_wrap,aica,MIXS width,20-bit sum that wraps; no clamp,,"two 0x7FFF channels give 0xFDFE0",DSP register reads,,disc 2; disc 4 p3,,matches model
+dsp_p1,aica_dsp,DSP program P1 (39 rows + EFREG0 + MIXS2/3 + MEMS3/8/9/10),equal to STILLBLEED aica_dsp.c on every row,,"safe loader",On-console DSP run; values read back,"1 run; 0 stray writes",disc 4 p2-4,,model confirmed
+dsp_latch,aica_dsp,DSP memory read to IWT,one latch; lands 2 steps after an odd-step MRD; IWT converts with NOFL of step IWT-2,,"program P2",On-console DSP run; MEMS read directly,13 rows,disc 4 p4; probe4_analysis.md,4-slot ring with the MRD's own NOFL,not applied (queued)
+fpu_fipr_ftrv,fpu,FIPR/FTRV result,bit-exact to sh4_fpu_approx (truncated Booth array; one rounding),,"RN and RZ; DN=1 and DN=0","Console computes; FNV-1a block hashes vs baked model","FIPR 262144 vectors x RN/RZ x DN=1 and x DN=0; FTRV 65536 sets x RN/RZ; all PASS",disc 3 p1; disc 2 p2-3,float stepwise or exact double,applied v0.5.4 (94fa486 c30afe2)
+fpu_fmac,fpu,FMAC,fused (one rounding),,"RN and RZ",Hand-picked cases,6 of 6,disc 2 p2,multiply then add,applied v0.5.1 (05726a7)
+fpu_fsrra,fpu,FSRRA,bit-exact to sh4_fpu_approx; within 1 ULP of correctly rounded,,"RN and RZ","Block hashes; word compare","all 2^24 inputs in [1;4) x RN/RZ; 16384 across exponents; disc 2: 10 of 12 exact",disc 3 p1; disc 2 p3,1/sqrtf,applied v0.5.4
+fpu_fsca,fpu,FSCA,bit-exact to sh4_fpu_approx; RM changes the table; +0.0 at cos(0x4000) and sin(0x8000),,"RN and RZ","Word compare of all angles",65536 angles x sin/cos x RN/RZ,disc 3 p1; disc 2 p4,correctly rounded sin/cos (7 of 24 differ; sin(1) +37 ULP),applied v0.5.4
+fpu_dn_tiny,fpu,DN=1 result of exactly (2^24-1)*2^-150 in RN,0x00800000,bits,"FPSCR DN=1 RN; RZ gives 0; 2^-127 gives 0","FMUL 3F7FFFFF*00800000; FDIV 00FFFFFF/40000000; FTRV",3 words,disc 3 p3-5,0 (SSE FTZ),applied v0.5.4 (94fa486)
+fpu_plain_ops,fpu,FADD FSUB FMUL FDIV FSQRT FLOAT FTRC,IEEE single as STILLBLEED's runtime,,"DN=1; RN and RZ",Random sets and edge cases,"2 x 8192 sets; 53 edge cases x RN/RZ",disc 3 p1 p3,,matches
+fpu_traps,fpu,FPU traps during disc 3,0,count,"",Own VBR+0x100 handler counts EXPEVT 0x120,,disc 3 p1,,
+sh4_loop,sh4_timing,dt + bf loop,3,cycles,"caches on CCR 0x0909",PMC; min of 5,,disc 4 p5 EMPTYLP,,runtime 2
+sh4_dual_issue,sh4_timing,nop pair / add+mov / add+load,0.5,cycles per op,"caches on",PMC; min of 5,,disc 4 p8,1,queued (static per-block costs)
+sh4_ld_hit,sh4_timing,Cached load hit,1,cycles,"caches on",PMC; min of 5,raw 1.25/op,disc 4 p5 LDHIT,1,matches
+sh4_ld_miss,sh4_timing,Load miss with line fill,~16,cycles,"stride 32; clean victim",PMC; min of 5,raw 16.53/op,disc 4 p5 LDMISS,,not planned
+sh4_ld_p2,sh4_timing,P2 uncached main RAM load,16,cycles,"",PMC; min of 5,raw 16.39/op,disc 4 p5 LDP2,,not planned
+sh4_ld_vram32,sh4_timing,VRAM load 32-bit path,93,cycles,"",PMC; min of 5,raw 93.30/op,disc 4 p5 VR32LD,,queued
+sh4_ld_pvr,sh4_timing,PVR register read,76.4,cycles,"",PMC; min of 5,raw 76.81/op,disc 4 p5 PVRRD,,queued
+sh4_ld_sb,sh4_timing,System-bus register / G2 FIFO status read,18.0,cycles,"",PMC; min of 5,raw 18.34/op,disc 4 p5 SBRD G2FIFO,,queued
+sh4_ld_aica,sh4_timing,AICA register read,253,cycles,"",PMC; min of 5,raw 253.55/op,disc 4 p5 AICARD,,queued
+sh4_ld_aram32,sh4_timing,Sound RAM 32-bit read,254,cycles,"",PMC; min of 5,raw 254.24/op,disc 4 p5 ARAMRD,,queued
+sh4_ld_aram16,sh4_timing,Sound RAM 16-bit read,182,cycles,"",PMC; min of 5,raw 182.33/op,disc 4 p5 ARAMRDW,,queued
+sh4_ld_tmu,sh4_timing,TMU register read,19.6,cycles,"",PMC; min of 5,raw 20.00/op,disc 4 p5 TMURD,,queued
+sh4_st_wt,sh4_timing,Write-through store / P2 store,9.7 / 9.6,cycles,"P1 with CB=0",PMC; min of 5,raw 10.08 / 10.09,disc 4 p6,,not planned
+sh4_st_cbmiss,sh4_timing,Copy-back store miss with dirty victim,~41,cycles,"",PMC; min of 5,raw 42.14,disc 4 p6 CBMISS,,not planned
+sh4_st_vram32,sh4_timing,VRAM store 32-bit path,23.5,cycles,"",PMC; min of 5,raw 23.99,disc 4 p6 VR32ST,,queued
+sh4_sq_vram,sh4_timing,Store-queue burst (32 B) to VRAM,+64 (32-bit path) / +70 (64-bit path),cycles over issue,"",PMC; min of 5,raw 76.91 / 82.92 per burst,disc 4 p6,,queued
+sh4_g2_write,sh4_timing,AICA register / sound RAM write back to back,103.7 / 104.2,cycles,"no FIFO wait; posted; next G2 access waits for the previous",PMC; min of 5,raw 104.08 / 105.57,disc 4 p13,,opt-in (ILLBLEED_G2_COST=hw)
+sh4_g2_write_fifo,sh4_timing,AICA register / sound RAM write after G2 FIFO poll,120.7 / 121.2,cycles,"",PMC; min of 5,raw 120.66 / 121.15,disc 4 p6,,opt-in (ILLBLEED_G2_COST=hw)
+sh4_icache_miss,sh4_timing,I-cache miss,+10.3,cycles per 32-byte line,"16 KB vs 2 KB straight-line code",PMC; min of 5,,disc 4 p7,,not planned
+fpu_lat_fadd,sh4_timing,FADD/FMUL/FMAC dependent / independent,3 / 1,cycles,"",PMC; min of 5,,disc 4 p9,1,queued (static per-block costs)
+fpu_lat_fdiv,sh4_timing,FDIV dependent / independent,12 / 10,cycles,"overlaps integer work",PMC; min of 5,,disc 4 p9,1,queued
+fpu_lat_fsqrt,sh4_timing,FSQRT,11,cycles,"",PMC; min of 5,,disc 4 p9,1,queued
+fpu_lat_fipr,sh4_timing,FIPR dependent / independent,4 / 1.5,cycles,"",PMC; min of 5,,disc 4 p9,1,queued
+fpu_lat_ftrv,sh4_timing,FTRV dependent / independent,7 / 4,cycles,"",PMC; min of 5,,disc 4 p9,1,queued
+fpu_lat_fsrra,sh4_timing,FSRRA dependent / independent,6 / 3,cycles,"",PMC; min of 5,,disc 4 p9,1,queued
+fpu_lat_double,sh4_timing,Double FADD/FMUL dep / ind; FDIV; FSQRT,8 / 6; 25; 24,cycles,"",PMC; min of 5,,disc 4 p10,1,queued
+sh4_call,sh4_timing,bsr or jsr + rts,6,cycles per call,"nop delay slots",PMC; min of 5,,disc 4 p8,,queued
+sh4_trapa,sh4_timing,trapa + 10-instruction handler + rte,42,cycles,"",PMC; min of 5,,disc 4 p10,,documentation only
+sh4_irq,sh4_timing,Interrupt entry + 14-instruction handler + rte,35.06,cycles per interrupt,"TMU1 every ~10 us",PMC,2334 interrupts,disc 4 p10,,queued (~20 entry/exit)
+sh4_ccr_readback,sh4,CCR read after writing 0x0909,0x0101,,"",Register read,,disc 3 p6; disc 4 p1,0x0909,queued (low value)
+dma_g2_to,dma,G2 DMA main RAM to sound RAM,26.522,cycles per byte,"64 KB; BIOS G2 wait settings",PMC; data checked,1 run (7.52 MB/s; 1738199 cycles),disc 4 p13,4,opt-in (ILLBLEED_G2_COST=hw; default 4)
+dma_g2_from,dma,G2 DMA sound RAM to main RAM,39.686,cycles per byte,"64 KB; BIOS G2 wait settings",PMC; data checked,1 run (5.02 MB/s; 2600866 cycles),disc 4 p13,4,opt-in (ILLBLEED_G2_COST=hw; default 4)
+dma_ch2_tex,dma,CH2 DMA to texture memory,0.372,cycles per byte,"256 KB; 64-bit path",PMC; data checked,1 run (535.13 MB/s; 97724 cycles),disc 4 p13,,queued (runtime 0.132)
+ta_sq,dma,TA input by store queues to opaque end-of-list interrupt,52.6,cycles per 32-byte unit,"256 KB offscreen strips",PMC; list completed,1 run (1.642 cyc/B; 121.45 MB/s; 430555 cycles),disc 4 p13,,queued (runtime 20)
+ta_ch2,dma,TA input by CH2 DMA,timeout (50 ms),,"256 KB",End-of-list interrupt,1 run,disc 4 p13,,unexplained
+ta_plain,dma,TA input by plain 32-bit stores,timeout (50 ms),,"256 KB",End-of-list interrupt,1 run,disc 4 p13,,
+arm_access,arm7,ARM7 cost per memory access (fetch included),8.125,ARM cycles,"ARM cycles = AICA samples x 512",Fit of 10 kernels (A=65/8),"10 kernels within 1%",disc 4 p11; probe4_analysis.md,1,opt-in v0.6.2 (9f982bd) ILLBLEED_ARM_COST=hw
+arm_internal,arm7,ARM7 cost per internal cycle,~3.9 (3.70-3.96; 31/8 fits),ARM cycles,"as arm_access",Fit of 10 kernels,,disc 4 p11,1,opt-in v0.6.2
+arm_accesses_per_sample,arm7,ARM7 memory accesses per output sample,~63,accesses,"(2.78 M/s)",Derived from arm_access,,disc 4 p11,~512,
+arm_loop,arm7,ARM7 subs + bne loop,32.50,ARM cycles per iteration,"",Silent channel CA as 44.1 kHz counter,12191 samples,disc 4 p11 LOOP,4,opt-in
+arm_alu16,arm7,ARM7 16 add + loop,162.54,ARM cycles per iteration,"",Silent channel CA,12191 samples,disc 4 p11 ALU16,20,opt-in
+arm_mul8,arm7,ARM7 8 mul (Rs=3) + loop,128.00,ARM cycles per iteration,"",Silent channel CA,6850 samples,disc 4 p11 MUL8,27.99,opt-in
+arm_cont_rd,arm7,ARM7 slowdown while SH-4 reads sound RAM,6.8,%,"one read per ~254 SH-4 cycles",ALU16 kernel under load,1 run,disc 4 p12,0,not applied (low value)
+arm_cont_wr,arm7,ARM7 slowdown while SH-4 writes sound RAM,20.5,%,"FIFO-polled writes 1.65 M/s",ALU16 kernel under load,1 run,disc 4 p12,0,not applied (low value)
+arm_cont_reg,arm7,ARM7 slowdown while SH-4 reads AICA registers,0.0,%,"",ALU16 kernel under load,1 run,disc 4 p12,0,
+arm_cont_64ch,arm7,ARM7 slowdown with 63 more channels playing,1.6,%,"PCM16",ALU16 kernel under load,1 run,disc 4 p12,0,
+arm_reset_cpsr,arm7,ARM7 CPSR at the reset vector,0x200000D3,,"R13 0x0000B000 and R14 0x0000689C left over",Read by the ARM program,,disc 4 p11,0xD3,documentation only
+arm_fiq,arm7,ARM7 FIQ tests (timer A; sample interrupt),timeout after 3 s,,"",Kernel completion,1 run each,disc 4 p12,,unresolved
+boot_entry,boot,State at 1ST_READ.BIN entry from a retail bootstrap,"PC 0xAC010000; SR 0x700000F0 (BL=1); VBR 0x8C00F400; r15 0x8C00F400; FPSCR 0x00040000; CCR 0",,"",Bootstrap disassembly; BL=1 reset seen on hardware,,hardware-probes.md,HLE boot without BL reset,
+aram_clear_sdk,sh4_timing,2 MB sound RAM clear by the Katana SDK loop shape (sdSndMemClear),303.12,ms,"ARM7 held; G2 + AICA FIFO wait every 8th word",PMC; markers checked,1 run (115.3 cycles per word),disc 5 p2 (hw5_2026-12-10_vga.txt),,opt-in (ILLBLEED_G2_COST=hw: 300.26)
+aram_clear_w32_nw,sh4_timing,2 MB sound RAM clear by 32-bit stores without FIFO wait,278.29,ms,"ARM7 held; run last; no hang",PMC; markers checked,1 run (105.8 cycles per word),disc 5 p2,,opt-in (ILLBLEED_G2_COST=hw: 273.32)
+aram_clear_w16,sh4_timing,2 MB sound RAM clear by 16-bit stores (FIFO wait every 8th),853.82,ms,"ARM7 held",PMC; markers checked,1 run (162.4 cycles per store),disc 5 p2,,opt-in (ILLBLEED_G2_COST=hw: 844.28)
+dma_g2_to_2m,dma,G2 DMA main RAM to sound RAM over 2 MB (32 x 64 KB),26.47,cycles per byte,"BIOS G2 wait settings",PMC; markers checked,1 run (278.32 ms),disc 5 p2,4,opt-in (ILLBLEED_G2_COST=hw)
+arm7_ldst_loop,arm7,ARM7 sound-RAM load/add/store/branch loop,331.5,iterations per ms,"SH-4 idle (waiting on TMU0)",count over 100 ms,1 run (model 8A+I predicts 327.8),disc 5 p2,2512 (1 cycle per access),opt-in (ILLBLEED_ARM_COST=hw: 328.2)
+arm7_slow_sh4_g2,arm7,ARM7 load/store loop slowdown while the SH-4 writes sound RAM or G2 DMA runs,26-30,%,"230.7-245.7 iterations per ms against 331.5",count over each clear,3 runs,disc 5 p2,,not modelled
+maple_getcond,maple,Maple DMA GETCOND to a controller (port A),202,us,"MSYS 0xC3500000; from vblank-in; 16-byte answer",TMU/PMC from SB_MDST=1 to ISTNRM bit 12,32 DMAs (201-203),disc 5 p3,0 (ours instant),not modelled (on purpose)
+maple_devinfo,maple,Maple DMA DEVINFO to a controller,1007,us,"116-byte answer",as above,32 DMAs (1007-1008),disc 5 p3,0,not modelled
+maple_timeout,maple,Maple DMA DEVINFO to an empty port or sub-unit,1028,us,"MSYS time-out 0xC350 x 20 ns = 1000 us",as above,32 DMAs x 5 targets (1028-1029),disc 5 p3,0,not modelled
+maple_game_frame,maple,Maple DMA of Illbleed's per-vblank frame (GETCOND A + DEVINFO B/C/D),3283,us,"starts at line 520, ends at line ~98; frames in series",as above,32 DMAs (3282-3284),disc 5 p3,0,not modelled (ours gives one field less input latency)

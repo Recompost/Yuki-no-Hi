@@ -1,0 +1,38 @@
+# D2 (USA): the story's change from disc 1 to disc 2 (runtime/src/d2_game.c
+# change_disc_screen, the automatic disc swap; test d2_disc_change_12).
+# From the same save state as d2_sound_flashback_ff (D2_SOUNDFB_STATE: the
+# sound flashback after the plane's boss fight, disc 1; the test copies it to
+# start.ilbstate, a player's state is never in the repository).  The end of
+# disc 1 is forced through the game's own path: disc 1's event 0x147 (the
+# event table 0x8C0B0A18) sets the story-disc bit 0x200 at state+0xC8 and
+# the chapter state+0x68 = 0xF and returns the next-task flag 0x8000, so
+# SETNEXTTASKDEMO (0x8C07E890) starts the continue task (cont.c, 0x8C0486CC)
+# and its change-disc screen asks for disc 2 (chapter 0xF -> disc 2,
+# 0x8C049310).  The poke is made in the last scene before control: each
+# scene cut writes the next event id (0x8C4BF5A8 + 0xC) and clears the cached
+# flags (+0x10), so a poke made earlier is overwritten.  The automatic swap
+# then opens the tray and closes it with disc 2, the game checks D2DISC2.ID,
+# and its scenes and play continue from disc 2 until the player has control.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask: 0x8000 the continue task, 0x20 a scene,
+#               0x01 / 0x02 / 0x40 control
+#   0x8C3C8098  the disc the change-disc screen asks for
+#   0x8C4BF5A8  SETNEXTTASKDEMO's block: +0xC the next event, +0x10 its flags
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0x2020 10000
+log the scene after the flashback
++8000 -
+log disc 1's end: event 0x147 next
+poke32 0x8C4BF5B4 0x147
+poke32 0x8C4BF5B8 0
+wait-mem32 0x8C688E40 & 0x8000 6000
+log the continue task
+wait-mem32 0x8C3C8098 == 2 600
+log the change-disc screen asks for disc 2
+wait-mem32 0x8C688E40 & 0x20 3000
+log a scene from disc 2
+wait-mem32 0x8C688E40 & 0x43 20000
+log control on disc 2
++300 -
+exit

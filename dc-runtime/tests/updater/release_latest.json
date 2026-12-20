@@ -1,0 +1,44 @@
+{
+  "url": "https://api.github.com/repos/example-owner/STILLBLEED/releases/1",
+  "assets_url": "https://api.github.com/repos/example-owner/STILLBLEED/releases/1/assets",
+  "html_url": "https://github.com/example-owner/STILLBLEED/releases/tag/v1.0.1",
+  "id": 1,
+  "author": {"login": "example-owner", "id": 2, "type": "User", "site_admin": false},
+  "node_id": "RE_example",
+  "tag_name": "v1.0.1",
+  "target_commitish": "main",
+  "name": "STILLBLEED 1.0.1",
+  "draft": false,
+  "immutable": false,
+  "prerelease": false,
+  "created_at": "2026-12-20T10:00:00Z",
+  "published_at": "2026-12-20T10:05:00Z",
+  "assets": [
+    {
+      "url": "https://api.github.com/repos/example-owner/STILLBLEED/releases/assets/10",
+      "id": 10,
+      "name": "STILLBLEED-v1.0.1-Windows-x64.zip",
+      "label": "",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 15123456,
+      "download_count": 0,
+      "browser_download_url": "https://github.com/example-owner/STILLBLEED/releases/download/v1.0.1/STILLBLEED-v1.0.1-Windows-x64.zip"
+    },
+    {
+      "id": 11,
+      "name": "SHA256SUMS.txt",
+      "size": 400,
+      "browser_download_url": "https://github.com/example-owner/STILLBLEED/releases/download/v1.0.1/SHA256SUMS.txt"
+    },
+    {
+      "id": 12,
+      "name": "recomplauncher.json",
+      "size": 3000,
+      "browser_download_url": "https://github.com/example-owner/STILLBLEED/releases/download/v1.0.1/recomplauncher.json"
+    }
+  ],
+  "tarball_url": "https://api.github.com/repos/example-owner/STILLBLEED/tarball/v1.0.1",
+  "zipball_url": "https://api.github.com/repos/example-owner/STILLBLEED/zipball/v1.0.1",
+  "body": "## v1.0.1\r\n\r\n### Fixed\r\n\r\n- **One-hit kills**: the `doll` dies at once ([#12](https://github.com/example-owner/STILLBLEED/issues/12)).\r\n- Café 😀 text\r\n"
+}

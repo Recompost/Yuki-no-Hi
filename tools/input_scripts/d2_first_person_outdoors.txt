@@ -1,0 +1,36 @@
+# D2 (USA): the first-person look outdoors (runtime/src/d2_game.c ofp_input;
+# test d2_first_person_outdoors).  Same route as d2_free_camera.txt: a
+# free-roam save on the memory card (D2_FREE_ROAM_CARD; the test copies it),
+# Continue, Laura on foot in the snow.  Enhanced: first_person_toggle and
+# cam1p_freelook (first-person look) on.  A short Y press enters the view and
+# keeps it; the right stick turns it (right, then up); R3 clicked centres it;
+# the next Y press leaves it.  With ILLBLEED_D2_LOOK_LOG=1.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 2 on foot
+#   0x8C3C7FB4  the outdoor first person's context: 1 while the view runs
+1500 START
++90 START 8
++200 A 8
++200 A 8
++60 UP 6
++30 A 8
++150 A 8
+wait-mem32 0x8C688E40 == 2 3000
++120 -
+log Y pressed
++0 Y 8
++0 - 40
+log the stick right
++0 - 40 rstick=1,0
+log the stick up
++0 - 40 rstick=0,-1
++0 - 60
+log R3
++0 RS 6
++0 - 30
+log Y pressed again
++0 Y 8
++0 - 60
++0 - 1
+exit

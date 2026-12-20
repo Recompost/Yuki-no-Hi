@@ -1,0 +1,23 @@
+#version 450
+// Presentation gamma (pvr_vk.c presenter; hostopt.h hostopt_gamma_lut): the
+// display calibration curve applied in place to the picture at its output
+// size, after the area filter or the enlarging blit and before the copy into
+// the swapchain.  The curve is a 256-entry table built on the CPU, so the
+// GPU, the GDI picture and the calibration screen's symbol all get the same
+// values: an 8-bit stored value is read back exactly (k / 255), indexes the
+// table, and the table's value is stored exactly again.  Alpha is kept.
+// Never run at gamma 1.00 (the pass is skipped: the picture is bit-identical
+// to no curve).
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0, rgba8) uniform image2D img;
+layout(set = 0, binding = 1, std430) readonly buffer Lut { uint lut[256]; };
+layout(push_constant) uniform P { uvec2 size; } p;
+
+void main() {
+    uvec2 o = gl_GlobalInvocationID.xy;
+    if (o.x >= p.size.x || o.y >= p.size.y) return;
+    vec4 c = imageLoad(img, ivec2(o));
+    uvec3 i = uvec3(clamp(c.rgb * 255.0 + 0.5, vec3(0.0), vec3(255.0)));
+    vec3 r = vec3(float(lut[i.r]), float(lut[i.g]), float(lut[i.b])) / 255.0;
+    imageStore(img, ivec2(o), vec4(r, c.a));
+}

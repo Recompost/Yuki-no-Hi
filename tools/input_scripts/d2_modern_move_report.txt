@@ -1,0 +1,53 @@
+# D2 (USA): the 0.4.0 play test's turn round outside the crashed plane, as
+# it happened (runtime/src/d2_game.c move_input; test d2_modern_move_report).
+# Needs the save state of the first of the two bug reports made there
+# (D2_TURN180_REPORT_STATE; the test copies it to start.ilbstate, a player's
+# state is never in the repository).  The stick below is the second report's
+# input.txt from the first report's vblank (78587) on, times made relative:
+# up-right, a swing through up-left (4 vblanks: a turn round asked for and
+# dropped when the stick turned away) to down, toward the game's set camera,
+# held ~45 vblanks.  The camera cuts (mode 0x8C08989A -> 0x8C089782) while
+# down is held: 0.4.0 stopped converting there (mode mask 0x04000002) and
+# the raw down was the tank's step back and turn round.  Now the push keeps
+# the last camera's direction and she walks on toward the camera.
+loadstate start.ilbstate
+log 1: the owner's input after the first report
++105 LEFT 1
++1294 - 1 x=0.9922 y=-0.3828
++0 - 1 x=0.9922 y=-0.6875
++0 - 1 x=0.9922 y=-0.9375
++0 - 12 x=0.9922 y=-0.9922
++0 - 2 x=0.6172 y=-0.9922
++0 - 4 x=-0.9922 y=-0.9922
++0 - 1 x=-0.0781 y=0.9922
++0 - 2 x=-0.0703 y=0.9922
++0 - 2 x=-0.0625 y=0.9922
++0 - 1 x=-0.0469 y=0.9922
++0 - 1 x=-0.0078 y=0.9922
++0 - 1 x=0.0312 y=0.9922
++0 - 1 x=0.0781 y=0.9922
++0 - 1 x=0.1328 y=0.9844
++0 - 1 x=0.1797 y=0.9766
++0 - 1 x=0.2344 y=0.9688
++0 - 1 x=0.2656 y=0.9609
++0 - 1 x=0.3047 y=0.9453
++0 - 1 x=0.3125 y=0.9453
++0 - 8 x=0.3281 y=0.9375
++0 - 1 x=0.3047 y=0.9453
++0 - 1 x=0.2891 y=0.9531
++0 - 1 x=0.2188 y=0.9688
++0 - 1 x=0.1875 y=0.9766
++0 - 7 x=0.1406 y=0.9844
++0 - 1 x=0.1250 y=0.9922
++0 - 1 x=0.0547 y=0.9922
++0 - 1 x=-0.0312 y=0.9922
++0 - 1 x=-0.1094 y=0.9922
++0 - 3 x=-0.1172 y=0.9922
++0 - 1 x=-0.0859 y=0.9922
++0 - 1 x=-0.0547 y=0.9922
++0 - 1 x=-0.0234 y=0.9922
++0 - 1 x=-0.0312 y=0.8984
++0 - 1 x=-0.0234 y=0.5938
++0 - 1 x=-0.0234 y=0.2578
++60 -
+exit

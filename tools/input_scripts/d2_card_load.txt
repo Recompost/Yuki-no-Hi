@@ -1,0 +1,21 @@
+# D2 (USA): boot with a card that holds a save (d2_card_save.txt) and load it
+# from the title: Start, Load Game (preselected when the card has a save),
+# VMU A1, File 1, A again for "Load data. OK?" (No is preselected) Yes, "Load
+# Completed", and on into the Mountain Hut.  The owner's build-2 report was
+# made just after this: every quick save then waited forever (fiber 1's call
+# chain overflowed with fast loading on; savestate.c sh4rt_ss_enter).
+1500 START 8
++150 START 8
+log VMU A1
++150 A 8
+log File 1
++120 A 8
++600 A 8
+log Load data: Yes
++200 UP 6
++60 A 8
+log Load Completed
++300 A 8
++300 A 8
++1500 -
+log in the cabin

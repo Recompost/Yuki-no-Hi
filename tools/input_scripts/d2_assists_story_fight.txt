@@ -1,0 +1,40 @@
+# D2 (USA): One-hit kills in a fight that counts as the story's (test
+# d2_assists_story_fight; runtime/src/d2_game.c fight_start / stage_damage).
+# The same walk as d2_assists_fight.txt (D2_FREE_ROAM_CARD, the test copies
+# it) until a random encounter starts ("fight set up (random encounter)"),
+# then a save state and its load at once: a fight in a loaded state counts as
+# the story's, as every fight not set up by the step roll does (the bosses'
+# among them).  There One-hit kills takes a creature with stages (its own
+# code reads a share of the life it was given, or that life is large) down
+# one stage a hit (its life to just under 80, 65, 50, 33 and 25 % of the
+# life it was given, then the kill); these creatures have none, so they die
+# in one hit (test d2_assists_story_fight), unless the test lowers the life
+# guard (ILLBLEED_D2_STAGE_LIFE=100, test d2_assists_story_fight_stages:
+# several hits each).  Either way the fight ends as usual (the mode word
+# leaves 3 for 2).
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 2 on foot outdoors,
+#               3 in this fight, 4 Laura dead (the game over)
+1500 START
++90 START 8
+log Load Game: the card in A1, file 1, Yes
++200 A 8
++200 A 8
++60 UP 6
++30 A 8
++150 A 8
+wait-mem32 0x8C688E40 == 2 3000
+log on foot outdoors: walking until an encounter
++60 -
+wait-mem32 0x8C688E40 & 1 12000 press=- every=1 frames=1 y=-1
+log the encounter: saved and loaded
+savestate fight.ilbstate
++2 -
+loadstate fight.ilbstate
++600 -
+log now A (fire) until the fight ends
+wait-mem32 0x8C688E40 != 3 30000 press=A every=8
+log the fight is over
++300 -
+exit

@@ -1,0 +1,544 @@
+# D2 (USA): extra entry points for recomp/recomp.py --game d2 (format:
+# config/extra_functions.txt).  One hex address per line, canonical 0x8Cxxxxxx;
+# add the routines the runtime logs as "[interp] no translated function" or
+# "unresolved indirect call" (review each: not data).
+
+# D2's thread starts (2026-12-13): a table at 0x8C112338 holds {stack, entry}
+# pairs that the game puts into hand-made jmp_bufs and longjmps to; each entry
+# is "bra 0x8C112386; mov #k,r4" (k = 0..7).  Without them the longjmp has no
+# setjmp to return to (runtime/src/fiber.c starts a host fiber at an entry).
+0x8C112314  # thread start, k=0
+0x8C112318  # thread start, k=1
+0x8C11231C  # thread start, k=2
+0x8C112320  # thread start, k=3
+0x8C112324  # thread start, k=4
+0x8C112328  # thread start, k=5
+0x8C11232C  # thread start, k=6
+0x8C112384  # thread start, k=7 (mov #7,r4 falling into 0x8C112386)
+
+# interpreted at run time (boot, 2026-12-13): entered through pointers
+0x8C05F08E  # SHC block-move helper entry (_quick_*_mvn family), pr=0x8C1D9018
+0x8C05F0A6  # SHC block-move helper entry, pr=0x8C1AE63E
+0x8C05F0AA  # SHC block-move helper entry, pr=0x8C1AEACC
+0x8C05F0AE  # SHC block-move helper entry, pr=0x8C128874
+0x8C05F0B2  # SHC block-move helper entry, pr=0x8C01C2B6
+0x8C05F0B6  # SHC block-move helper entry, pr=0x8C10E150
+0x8C05F0BA  # SHC block-move helper entry, pr=0x8C01C28C
+0x8C09B9AA  # indirect call target, pr=0x8C10FEEA
+0x8C09B9C4  # indirect call target, pr=0x8C10FF10
+0x8C09C424  # indirect call target, pr=0x8C010C86
+0x8C10F4F4  # indirect call target, pr=0x8C10EBA8
+0x8C10FBD0  # indirect call target, pr=0x8C10F414
+0x8C1109C0  # indirect call target, pr=0x8C10FF10
+0x8C05F08A  # SHC block-move helper entry, pr=0x8C11BDA6
+0x8C10F748  # indirect call target, pr=0x8C10EBB2
+0x8C017860  # indirect call target, pr=0x8C112D16
+0x8C10F99C  # called through its P2 alias 0xAC10F99C, pr=0x8C11AA84
+0x8C05F09A  # SHC block-move helper entry, pr=0x8C09E400
+0x8C099DBC  # ADXT_StartFname (CRI error string E8101205); no direct caller
+0x8C099E08  # ADXT_StartMem (CRI error string E8101207); no direct caller
+# reached in the opening cutscene (cabin), interpreted until added
+0x8C13F950
+0x8C140C76
+0x8C140C3E
+0x8C0FC996
+0x8C0FCC4E
+0x8C13FA14
+0x8C0A3D30
+0x8C0A3D52
+# gdFs error callback (disc changed / tray open: sub_8C011002's state 2)
+0x8C010FA6
+0x8C0489B0
+
+# 2026-12-13: entries the build-2 play test interpreted (interp_entries.txt; the combat
+# lock-up followed 0x8C169F8E / 0x8C16A044), and a sweep for more of the same kind: literal-pool
+# words loaded by translated code that point at uncovered code which decodes to an rts
+# (leaf functions the prologue heuristic of find_code_pointers.py rejects). Two data hits removed.
+0x8C05F096  # interpreted in the owner's build-2 play test (first pr=0x8C01C666)
+0x8C02514A  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C03438E  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C0BB3AE  # interpreted in the owner's build-2 play test (first pr=0x8C0BA37C)
+0x8C032940  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C032966  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C0251E2  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C01DDB0  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C01DD8A  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C01DBF4  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C0DC174  # interpreted in the owner's build-2 play test (first pr=0x8C090B3E)
+0x8C02D646  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C030250  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C031EF4  # interpreted in the owner's build-2 play test (first pr=0x8C024E62)
+0x8C0872FE  # interpreted in the owner's build-2 play test (first pr=0x8C1A0B4C)
+0x8C105B10  # interpreted in the owner's build-2 play test (first pr=0x8C0EF4AA)
+0x8C087336  # interpreted in the owner's build-2 play test (first pr=0x8C1A07CA)
+0x8C169F8E  # interpreted in the owner's build-2 play test (first pr=0x8C0613B0)
+0x8C16A044  # interpreted in the owner's build-2 play test (first pr=0x8C0613B0)
+0x8C01DC40  # literal at 0x8C01DD20 in translated code; leaf without a prologue (sweep)
+0x8C01E2C0  # literal at 0x8C01DBE0 in translated code; leaf without a prologue (sweep)
+0x8C01ECBE  # literal at 0x8C01ED20 in translated code; leaf without a prologue (sweep)
+0x8C01ECDE  # literal at 0x8C01EC74 in translated code; leaf without a prologue (sweep)
+0x8C020526  # literal at 0x8C01DD18 in translated code; leaf without a prologue (sweep)
+0x8C0291D0  # literal at 0x8C029008 in translated code; leaf without a prologue (sweep)
+0x8C029220  # literal at 0x8C029148 in translated code; leaf without a prologue (sweep)
+0x8C034D12  # literal at 0x8C034D64 in translated code; leaf without a prologue (sweep)
+0x8C05B0A8  # literal at 0x8C05AFD0 in translated code; leaf without a prologue (sweep)
+0x8C07CFD2  # literal at 0x8C07D034 in translated code; leaf without a prologue (sweep)
+0x8C07DF0C  # literal at 0x8C07DC50 in translated code; leaf without a prologue (sweep)
+0x8C08BF40  # literal at 0x8C08C3C8 in translated code; leaf without a prologue (sweep)
+0x8C09E882  # literal at 0x8C09E8F4 in translated code; leaf without a prologue (sweep)
+0x8C0A3D08  # literal at 0x8C0A400C in translated code; leaf without a prologue (sweep)
+0x8C0E2B52  # literal at 0x8C0E2BF0 in translated code; leaf without a prologue (sweep)
+0x8C0F67EC  # literal at 0x8C0F694C in translated code; leaf without a prologue (sweep)
+0x8C0FB526  # literal at 0x8C0FB914 in translated code; leaf without a prologue (sweep)
+0x8C1033F2  # literal at 0x8C103788 in translated code; leaf without a prologue (sweep)
+0x8C1089BE  # literal at 0x8C108AC0 in translated code; leaf without a prologue (sweep)
+0x8C108CD2  # literal at 0x8C108DE4 in translated code; leaf without a prologue (sweep)
+0x8C10913E  # literal at 0x8C109238 in translated code; leaf without a prologue (sweep)
+0x8C10DDDA  # literal at 0x8C10DA00 in translated code; leaf without a prologue (sweep)
+0x8C110AAE  # literal at 0x8C110C2C in translated code; leaf without a prologue (sweep)
+0x8C140D74  # literal at 0x8C141410 in translated code; leaf without a prologue (sweep)
+0x8C1611E8  # literal at 0x8C1614BC in translated code; leaf without a prologue (sweep)
+
+# 2026-12-13: resume points of D2's coroutine library (0x8C0613D8 saves a context
+# like setjmp and returns 0; 0x8C06133C later restores it and calls the saved PR,
+# so the code after every jsr to 0x8C0613D8 is entered again as a call).  Build 2
+# interpreted two of them (0x8C169F8E, 0x8C16A044) just before the combat lock-up;
+# all 389 others found by a scan of the boot file (mov.l of 0x8C0613D8 into Rn,
+# then jsr @Rn: the resume point is the jsr + 4)
+0x8C1478C6
+0x8C147952
+0x8C147A06
+0x8C147B9C
+0x8C147C0C
+0x8C147CE6
+0x8C147E62
+0x8C147ED2
+0x8C147FA6
+0x8C14812E
+0x8C148230
+0x8C1482BE
+0x8C148380
+0x8C148408
+0x8C1484F6
+0x8C1485B8
+0x8C1486C4
+0x8C14874A
+0x8C168E2E
+0x8C168EF0
+0x8C168F5E
+0x8C169090
+0x8C16915E
+0x8C1691C4
+0x8C1691EC
+0x8C16931C
+0x8C1693DE
+0x8C16946C
+0x8C169606
+0x8C16969E
+0x8C169734
+0x8C16976C
+0x8C1697D2
+0x8C169842
+0x8C1699A2
+0x8C169A68
+0x8C169B04
+0x8C169C18
+0x8C169CDE
+0x8C169D4E
+0x8C169DC8
+0x8C169E76
+0x8C16A0B2
+0x8C16A13A
+0x8C16A1D6
+0x8C16A2D6
+0x8C16A348
+0x8C16A3E6
+0x8C16A484
+0x8C16A53A
+0x8C16A650
+0x8C16A6D4
+0x8C16A7E0
+0x8C16A896
+0x8C16A9A8
+0x8C16AA38
+0x8C16AB24
+0x8C16ABC6
+0x8C16ACC4
+0x8C16AD38
+0x8C16AE2C
+0x8C16AF1C
+0x8C16E826
+0x8C16E8DE
+0x8C16E950
+0x8C16E9C0
+0x8C16EA2E
+0x8C16EBE8
+0x8C16EC9E
+0x8C16ED2A
+0x8C16EDCA
+0x8C16EF08
+0x8C16EFA4
+0x8C16F06E
+0x8C16F0F8
+0x8C16F24C
+0x8C16F302
+0x8C16F38E
+0x8C16F3F4
+0x8C16F47C
+0x8C16F5DE
+0x8C16F6A0
+0x8C16F740
+0x8C16F886
+0x8C16F916
+0x8C16F988
+0x8C16FA04
+0x8C16FA90
+0x8C16FB32
+0x8C16FC68
+0x8C16FD3C
+0x8C16FDFA
+0x8C16FE94
+0x8C16FF1C
+0x8C170110
+0x8C170186
+0x8C170238
+0x8C1702A8
+0x8C17036A
+0x8C170486
+0x8C170518
+0x8C170582
+0x8C170622
+0x8C17068C
+0x8C170744
+0x8C170838
+0x8C1709F4
+0x8C170A64
+0x8C170B8E
+0x8C170C1E
+0x8C170DFE
+0x8C170E8C
+0x8C170F66
+0x8C17106E
+0x8C171130
+0x8C171220
+0x8C171310
+0x8C174798
+0x8C1747E2
+0x8C174854
+0x8C1748BA
+0x8C17492A
+0x8C1749A2
+0x8C174A12
+0x8C174B24
+0x8C174B8A
+0x8C174C22
+0x8C174C88
+0x8C174CB2
+0x8C174D18
+0x8C174D7E
+0x8C174DEE
+0x8C174F4A
+0x8C174FCE
+0x8C17503E
+0x8C1750BA
+0x8C175134
+0x8C1751A4
+0x8C1752D0
+0x8C1753B4
+0x8C17541A
+0x8C17549A
+0x8C17550A
+0x8C175600
+0x8C175694
+0x8C175756
+0x8C175984
+0x8C175A3E
+0x8C175B4A
+0x8C175BE4
+0x8C175C54
+0x8C175CF2
+0x8C175D8E
+0x8C175E3E
+0x8C175F50
+0x8C175FDE
+0x8C176080
+0x8C176118
+0x8C176240
+0x8C1762E6
+0x8C176412
+0x8C1764B6
+0x8C176578
+0x8C1766AE
+0x8C176734
+0x8C1767DA
+0x8C176840
+0x8C1768A6
+0x8C1769C8
+0x8C176AAA
+0x8C176B14
+0x8C176BB0
+0x8C176C7A
+0x8C176D6C
+0x8C176E5C
+0x8C176F26
+0x8C179E66
+0x8C179EF8
+0x8C179FB0
+0x8C17A01A
+0x8C17A038
+0x8C17A0A8
+0x8C17A14C
+0x8C17A348
+0x8C17A3E8
+0x8C17A466
+0x8C17A500
+0x8C17A56A
+0x8C17A602
+0x8C17A860
+0x8C17A928
+0x8C17A9AC
+0x8C17AA42
+0x8C17AAB2
+0x8C17AB9C
+0x8C17AC40
+0x8C17ACEE
+0x8C17AD68
+0x8C17AE52
+0x8C17AF1C
+0x8C17AFA2
+0x8C17B042
+0x8C17B112
+0x8C17B1E0
+0x8C17B26C
+0x8C17B312
+0x8C17B3FA
+0x8C17B49A
+0x8C17B518
+0x8C17B5B4
+0x8C17B644
+0x8C17B6BE
+0x8C17BA36
+0x8C17BAF8
+0x8C17BBE6
+0x8C17BC64
+0x8C17BD46
+0x8C17BE38
+0x8C17BEB6
+0x8C17BF8E
+0x8C17F630
+0x8C17F678
+0x8C17F6EC
+0x8C17F75C
+0x8C17F7D6
+0x8C17F8E2
+0x8C17F960
+0x8C17F9C6
+0x8C17FA50
+0x8C17FAD6
+0x8C17FC12
+0x8C17FCA4
+0x8C17FD32
+0x8C17FDDE
+0x8C17FF0C
+0x8C17FF54
+0x8C17FFC8
+0x8C18003C
+0x8C1800B0
+0x8C180134
+0x8C1801A4
+0x8C1802BE
+0x8C1803AA
+0x8C180446
+0x8C18057A
+0x8C180670
+0x8C180860
+0x8C1808DE
+0x8C1809C2
+0x8C180A28
+0x8C180AC4
+0x8C180BF6
+0x8C180CC4
+0x8C180D60
+0x8C181030
+0x8C181182
+0x8C181206
+0x8C1812A2
+0x8C181312
+0x8C181414
+0x8C1814C2
+0x8C181558
+0x8C1815C8
+0x8C1816CC
+0x8C181792
+0x8C18188A
+0x8C18195A
+0x8C1819F2
+0x8C181ABC
+0x8C181BB0
+0x8C1847E6
+0x8C184808
+0x8C184934
+0x8C18495A
+0x8C1849CA
+0x8C184A6A
+0x8C184B7E
+0x8C184C20
+0x8C184CD6
+0x8C184E0A
+0x8C184E88
+0x8C184F0E
+0x8C184F7E
+0x8C18507C
+0x8C185144
+0x8C1851DC
+0x8C1852E2
+0x8C185386
+0x8C185422
+0x8C1854E2
+0x8C1855E0
+0x8C185648
+0x8C1856C2
+0x8C18577C
+0x8C185804
+0x8C185898
+0x8C185A8A
+0x8C185B78
+0x8C185C02
+0x8C185D48
+0x8C185E18
+0x8C185EA6
+0x8C185F82
+0x8C186066
+0x8C186130
+0x8C186224
+0x8C189656
+0x8C1896F6
+0x8C189834
+0x8C1898D6
+0x8C189950
+0x8C189A5E
+0x8C189AC4
+0x8C189B7C
+0x8C189BF6
+0x8C189C66
+0x8C189D78
+0x8C189E4A
+0x8C189F7E
+0x8C18A00A
+0x8C18A0A4
+0x8C18A154
+0x8C18A26C
+0x8C18A300
+0x8C18A3C2
+0x8C18A616
+0x8C18A6D2
+0x8C18A7E8
+0x8C18A870
+0x8C18A8E4
+0x8C18A9A6
+0x8C18AA16
+0x8C18AAC0
+0x8C18ABFA
+0x8C18AC90
+0x8C18ADC6
+0x8C18AE8E
+0x8C18AFAC
+0x8C18B042
+0x8C18B104
+0x8C18B19C
+0x8C18B252
+0x8C18B370
+0x8C18B3E0
+0x8C18B450
+0x8C18B554
+0x8C18B648
+0x8C18B736
+0x8C18B802
+0x8C19229E
+0x8C1923A8
+0x8C192422
+0x8C192536
+0x8C192556
+0x8C1925FE
+0x8C19270A
+0x8C19274E
+0x8C1927B4
+0x8C19285A
+0x8C192966
+0x8C1929B2
+0x8C192A3E
+0x8C192AA4
+0x8C192B26
+0x8C192C02
+0x8C192CF0
+0x8C192D84
+0x8C192EDE
+0x8C192F8E
+0x8C193026
+0x8C1930CE
+0x8C1931E0
+0x8C193294
+0x8C193340
+0x8C1933D4
+0x8C193500
+0x8C19359E
+0x8C193612
+0x8C1936AC
+0x8C19375E
+0x8C193896
+0x8C19392C
+0x8C193A62
+0x8C193B2A
+0x8C193B9A
+0x8C193C74
+0x8C193D5A
+0x8C193E26
+0x8C193F18
+
+# 2026-12-13: the Opening Movie from the title menu (Sofdec on disc 4) interpreted these
+0x8C1A4A22  # after mwGscFinishG, CRI middleware (pr=0x8C10CF74)
+0x8C05F0A2  # inside _quick_odd_mvn: an entry part-way down its unrolled copy (pr=0x8C1AA186)
+0x8C2CA450  # near the end of the image, after an rts (pr=0x8C2C932E)
+
+# 2026-12-14 (0.3.0): 26 more resume points of the coroutine library: the
+# 0.3.0 combined run (modern movement, the first encounter met by another
+# path) interpreted 0x8C17A1CC .. 0x8C17A772; tools/check_code_pointers.py
+# now follows the flow from the load of 0x8C0613D8 (loops, branches over
+# literal pools, past 400 instructions) and found these
+0x8C1698B2  # resume point after the jsr at 0x8C1698AE
+0x8C16EAA6  # resume point after the jsr at 0x8C16EAA2
+0x8C16F4FA  # resume point after the jsr at 0x8C16F4F6
+0x8C16FF9E  # resume point after the jsr at 0x8C16FF9A
+0x8C170022  # resume point after the jsr at 0x8C17001E
+0x8C1708D0  # resume point after the jsr at 0x8C1708CC
+0x8C170CBA  # resume point after the jsr at 0x8C170CB6
+0x8C17586E  # resume point after the jsr at 0x8C17586A
+0x8C1758DE  # resume point after the jsr at 0x8C1758DA
+0x8C17A1CC  # resume point after the jsr at 0x8C17A1C8
+0x8C17A25A  # resume point after the jsr at 0x8C17A256
+0x8C17A692  # resume point after the jsr at 0x8C17A68E
+0x8C17A702  # resume point after the jsr at 0x8C17A6FE
+0x8C17A772  # resume point after the jsr at 0x8C17A76E
+0x8C17B73A  # resume point after the jsr at 0x8C17B736
+0x8C17B7D0  # resume point after the jsr at 0x8C17B7CC
+0x8C17B852  # resume point after the jsr at 0x8C17B84E
+0x8C17B8DE  # resume point after the jsr at 0x8C17B8DA
+0x8C17B94E  # resume point after the jsr at 0x8C17B94A
+0x8C18072E  # resume point after the jsr at 0x8C18072A
+0x8C180DE6  # resume point after the jsr at 0x8C180DE2
+0x8C180E82  # resume point after the jsr at 0x8C180E7E
+0x8C180F1A  # resume point after the jsr at 0x8C180F16
+0x8C185932  # resume point after the jsr at 0x8C18592E
+0x8C18A4DA  # resume point after the jsr at 0x8C18A4D6
+0x8C18A56A  # resume point after the jsr at 0x8C18A566
+
+# callbacks the control-flow scan found (tools/scan_stack_pr.py, 2026-12-15):
+# 0x8C0E1B96 / 0x8C0E41F8 store them at entry R15-196 and -148; code right
+# after another function's rts, so not reached as a function entry, and a call
+# would run interpreted (config/d2/stack_pr_reviewed.txt; no route reaches them yet)
+0x8C0E1ADA  # callback stored by 0x8C0E1B96
+0x8C0E415C  # callback stored by 0x8C0E41F8
+
+# run as the weapon without a magazine (3) fires (test d2_ammo_on, 2026-12-18): called from 0x8C0FECAA
+# through a pointer, it ran interpreted
+0x8C0FE99A  # right before 0x8C0FE9A8 "weapon 3 has no round left"

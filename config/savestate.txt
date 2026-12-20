@@ -1,0 +1,33 @@
+# Save-state safe points (recomp.py --savestate; runtime/src/savestate.c).
+#
+#   point  <name|0xaddr>   the function's entry calls sh4rt_ss_point: a state is
+#                          saved/loaded there when the host call chain is the
+#                          known one below (checked at run time)
+#   resume <name|0xaddr>   a function on that chain: it records the call it is
+#                          making, and a load re-enters it just after that call
+#
+# Chain at the safe point (main loop, verified at run time; tail calls leave no
+# guest frame): host main -> 0x8C010000 (jmp) -> 0x8C0D0B80 (C start-up) ->
+# 0x8C02E10C main -> 0x8C05E4AC game mode loop -> 0x8C05E650 per-frame function.
+point  0x8C05E650   # per-frame function: pdExecPeripheralServer, vsync wait
+resume 0x8C0D0B80   # C start-up: calls main
+resume 0x8C02E10C   # main: calls the game mode loop
+resume 0x8C05E4AC   # game mode loop: calls the per-frame function and the mode's handlers
+
+# Fibers parked at a save: their host call chains are rebuilt the same way, so
+# every function that can be on one is resumable.  Backup-library fibers sleep
+# in buFbrSleepFiber's setjmp; Shinobi fibers wait in syFbrSwitchToFiber[2].
+resume-callers 0x8C09DE44  # setjmp; SHC setjmp: buFbr* and their callers
+resume-callers 0x8C130294  # syFbrSwitchToFiber; HLE, fiber.c
+resume-callers 0x8C1302D4  # syFbrSwitchToFiber2; HLE, fiber.c
+
+# The middleware idle fiber (mwMngIdleThread) is switched away from by the
+# vblank interrupt wherever it polls, so everything it runs is resumable,
+# including the servers it calls through pointers (seen with a resume-all
+# build and ILLBLEED_SS_PROBE; a save waits while it is somewhere else, and
+# the probe names the function to add).
+resume-callees 0x8C1005F0  # mwMngIdleThread
+resume-callees 0x8C0FECA4 0x8C0FEF7C 0x8C0FF00C 0x8C0FF090
+resume-callees 0x8C122EC8 0x8C122F0C 0x8C1235EC 0x8C12374E 0x8C124414
+resume-callees 0x8C126EB8 0x8C126EF4 0x8C126F9C 0x8C127338 0x8C1279C6
+resume-callees 0x8C128944 0x8C128978 0x8C1455C0 0x8C145700 0x8C146C1A 0x8C146CEA

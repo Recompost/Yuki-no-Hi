@@ -1,0 +1,12 @@
+# D2 (USA): Esc and the quick menu (runtime/src/overlay.cpp esc_quick; test
+# d2_esc_play).  From a save state in the crashed plane (D2_PLANE_STATE: the
+# test copies it to start.ilbstate; a player's state is never in the
+# repository), on foot: Esc opens the quick menu, B (qmback) closes it.
+#
+# Game-state word (findings skill d2.md): 0x8C688E40 the game's mode mask: 2 on foot
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 2 3000
+log on foot
++150 -
+log done
+exit

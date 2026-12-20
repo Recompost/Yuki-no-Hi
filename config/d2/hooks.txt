@@ -1,0 +1,51 @@
+# D2 entry hooks (recomp.py --game d2 -> sh4rt_hook -> runtime/src/d2_game.c d2_hook);
+# `exit`: at the function's returns instead (sh4rt_hook_exit -> d2_hook_exit)
+0x8C0A9CCC   # njSetAspect (widescreen: the x factor divided; d2_wide.c)
+0x8C126570 exit   # the camera set-up (Ninja njSetCamera): its screen distance kept 4:3 (d2_wide.c)
+0x8C121260 exit   # njProjectScreen (widescreen: marks on 3D points widened; d2_wide.c)
+0x8C08F946   # D2's on-screen test (widescreen: where it hands x back; d2_wide.c)
+0x8C08F946 exit   # D2's on-screen test (widescreen: the x handed back widened)
+0x8C0A8B3C   # njDrawPolygon2D (widescreen: its 2D layer; d2_wide.c)
+0x8C0A8E28   # njDrawSprite2D (widescreen: its 2D layer)
+0x8C0A8C7C   # njDrawTexture (widescreen: its 2D layer)
+0x8C048EF4   # the change-disc screen, per frame (automatic disc swap)
+0x8C07FA9A   # the movie task, per frame (movie skip: d2_game.c)
+0x8C07D51A   # the movie player's status read (movie skip)
+0x8C03C932   # the first-person look, per frame while the player explores (d2_game.c look_input)
+0x8C086D20   # the view builder, per frame (free camera: d2_game.c fc_view)
+0x8C010D12   # the per-frame function (free camera: the game's eye back before its frame)
+0x8C099D58   # ADXT_StartAfs (cutscene fast-forward log: d2_game.c ff_adx)
+0x8C09A492   # ADXF open by file name (cutscene fast-forward log: d2_game.c ff_adxf)
+0x8C0F1BB0 exit   # may a random encounter come now (assist "Random encounters: Off": d2_game.c)
+0x8C098EE4   # an actor takes damage (assists Invincibility, One-hit kills: d2_game.c damage_entry)
+0x8C09864C   # Laura's actor copied to 0x8C2D12A0, per frame (the same assists: which actor is hers)
+0x8C098EE4 exit   # the hit's outcome (the same assists: the log, an enemy's hits to its death)
+0x8C0F22CC   # a fight is set up (One-hit kills: a random encounter's, or the story's: d2_game.c fight_start)
+0x8C0874B4   # the camera's mode change (index r4, argument r5): the outdoor follow camera (d2_game.c fc_mode_change)
+0x8C0D3B6E   # the camera zone change (zone id r4): the outdoor follow camera (d2_game.c fc_zone)
+0x8C014454   # a sound request (sound id r4): the snow footstep rumble (d2_game.c step_sound)
+0x8C145C58   # a creature's life-share check (life <= given x (1 - K)): One-hit kills, the creature has stages (d2_game.c staged_mark)
+0x8C1489D0   # creature code that reads the life given (+0x18) of the current actor: the same
+0x8C14DA4C   # the same
+0x8C157CB0   # the same
+0x8C159990   # the same
+0x8C15B374   # the same (behaviour by life <= given x 0.5)
+0x8C15DDEC   # the same
+0x8C15FF8C   # the same
+0x8C165D98   # the same
+0x8C13FB7C   # is a stream still playing (the final boss's dark phase: its voice; d2_game.c boss_dark)
+0x8C04AE86   # a shot takes a round (assist Infinite ammo: d2_game.c ammo_entry / ammo_exit)
+0x8C04AE86 exit   # the same
+0x8C04B522   # a weapon's reload (the same)
+0x8C04B522 exit   # the same
+0x8C04B622   # every weapon's reload, as a fight ends (the same)
+0x8C04B622 exit   # the same
+0x8C04B6D2   # may a weapon reload (the same)
+0x8C04B6D2 exit   # the same
+0x8C1E1580   # njCnkModVertex (modifier volumes: the true w of vertices clamped behind the camera to the renderer; d2_game.c mod_vertex_entry)
+0x8C0A0F52   # njWaitVSync (smooth_slowdowns: its entry ends a frame's work; framepace.h, d2_game.c)
+0x8C0A0F52 exit   # the same: its return starts the next frame's work
+0x8C19B58C exit   # the fight's sight, per frame: kept on a target (the mouse's aim: d2_game.c aim_sight_exit)
+0x8C19B8AC exit   # the same: eased to the stick
+0x8C19B9F0 exit   # the same: moved by the D-pad
+0x8C134B44 exit   # the fight view's turn with the sight (the mouse's aim: d2_game.c aim_pan_exit)

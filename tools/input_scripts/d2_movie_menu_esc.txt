@@ -1,0 +1,26 @@
+# D2 (USA): the Esc that closes the quick menu over a movie does not skip it
+# (code review D-1; test d2_movie_menu_esc, CMakeLists.txt).  Opening Movie
+# from the title menu (as d2_movie_skip.txt); the movie plays from vblank
+# 2050 (ILLBLEED_RTC fixed; 2178 before 0.5.6 hid the change-disc screen
+# with the automatic swap).  The test's ILLBLEED_OVERLAY_CLICKS opens the
+# quick menu at 2072 and closes it at 2112 while Esc is held (2090-2130):
+# the movie plays on.  A fresh Esc press after that still skips it.
+#
+#   0x8C3C7CF8  the title's phase: 0 PRESS START BUTTON, 1 the menu, 3 a movie
+#   0x8C4ACD98  the movie player's status (2 playing)
+1500 START
++60 UP
++60 START
+wait-mem32 0x8C4ACD98 == 2 1500
+log the movie plays
++40 - 40 keys=Esc
++120 -
+wait-mem32 0x8C3C7CF8 == 3 10
+wait-mem32 0x8C4ACD98 == 2 10
+log the menu closed with Esc: the movie still plays
++60 - keys=Esc
+log a fresh Esc
+wait-mem32 0x8C3C7CF8 == 0 900
+log skipped: back at the title
++60 -
+exit

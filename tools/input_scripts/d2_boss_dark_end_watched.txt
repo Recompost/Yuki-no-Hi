@@ -1,0 +1,24 @@
+# D2 (USA): d2_boss_dark_end_ff.txt watched: the same fight afterwards
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0x1 3000
+wait-mem32 0x8C3C8250 == 1 3000
++600 -
+wait-mem32 0x8C3C80C4 == 2 900 press=L every=90 frames=6
++20 -
+wait-mem32 0x8C3C80F4 == 0x20 1500 press=RIGHT every=40 frames=6
++40 A 6
+wait-mem32 0x8C3C80C4 == 8 60
++300 A 6
+wait-mem32 0x8C688F18 & 0x20 300
+log the item is used
++200 -
+log hold
++31 -
+wait-mem32 0x8C4C1018 < 0x86000000 6000
+log the light is back
++800 -
+hash fight
+dump-ram fight.bin
++20 -
+log the fight goes on
+exit

@@ -1,0 +1,4 @@
+/* the UTF-8 process code page manifest (utf8.manifest) for illbleed.exe and
+ * stillbleed-setup.exe; the installer links it into the player's build as
+ * lib/game_manifest.o of the prebuilt runtime */
+1 24 "utf8.manifest"

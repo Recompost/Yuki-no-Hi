@@ -1,0 +1,103 @@
+# Oracle ignore list for tools/oracle/compare.py (Flycast capture vs our build).
+# Every entry is backed by evidence from the captures of 2026-12-06 (Flycast
+# v2.7 interpreter + HLE BIOS vs build-oracle, no input, 300 frames; later
+# entries also from captures with ILLBLEED_CPI=4, a shared VMU image
+# (flycast_capture.py --vmu) and ILLBLEED_MODEM=33k-eu); the
+# comment above each entry is its reason. Ignored differences are still
+# counted ("ignored" column) and ignored registers are still printed.
+# Syntax: `ram START END` (END exclusive) or `ram START +LEN`,
+# `stack LOW HIGH` (dead area [LOW, r15) when LOW <= r15 < HIGH),
+# `reg NAME...`. Addresses are P1 (0x8C......).
+# compare.py also skips bytes neither side wrote since the boot checkpoint
+# (BIOS leftovers: reios fills 0x8C000000-0x8C00FFFF with 0xFF and leaves
+# 0xC0C0C000 fills high in RAM; our runtime leaves zeros).
+
+# ---------------------------------------------------------------- registers
+# Exception state of the last interrupt: our scheduler (sched.c) delivers
+# interrupts with SPC = 0, and interrupts land at timing-dependent PCs anyway.
+reg ssr spc
+# Inactive register bank: Flycast keeps the IP.BIN bootstrap's leftovers
+# (700000F0 FFFFFF0F FF00001C . AC00FC00 . 00000400 00000400) unchanged at
+# every checkpoint; ours starts at 0. The game never changes them.
+reg rb0 rb1 rb2 rb3 rb4 rb5 rb6 rb7
+# Caller-saved registers are dead at a function-entry checkpoint (SH C ABI:
+# r0-r7 except the argument r4, mach/macl, fpul, fr0-fr11 are scratch). They
+# hold leftovers of whatever ran last (e.g. frame 21: fr0-fr9 differ because
+# the render path ran a different number of times before the checkpoint).
+reg r0 r1 r2 r3 r5 r6 r7 mach macl fpul fr0 fr1 fr2 fr3 fr4 fr5 fr6 fr7 fr8 fr9 fr10 fr11
+# (Flycast's GDB register set has no XF bank, SGR or DBR; registers missing on
+# one side are never compared.)
+
+# ------------------------------------------------------------------- stacks
+# Main thread stack: initial r15 = 0x8C00F400, growing down over the IP.BIN
+# copy. r15 = 0x8C00F3C4 at every 8C05E650 checkpoint on both sides; dead
+# frames below it (8C00F0F8-8C00F338) differ with interrupt/call timing.
+stack 8C008000 8C00F400
+# Shinobi interrupt stack (syIntIntStack = 0x8C1F0DD0, pool word 0x8C104914)
+# plus the interrupted-context words just above it: the master ISR switches
+# here, so its contents depend on which instruction each interrupt hit.
+ram 8C1F0800 8C1F0E00
+# Middleware manager sub-thread stack (mwg_mng_subStack 0x8C1F0E00..0x8C1F4E00,
+# set up by mwMngInit). Fiber switches are HLE in runtime/src/fiber.c (host
+# fibers), so the guest frames there differ from hardware (at frame 60 Flycast
+# holds 18 non-zero words, ours 21 with other return addresses).
+ram 8C1F0E00 8C1F4E00
+# syFbrSwitchToFiber_ISR save slots (isr_sr 0x8C130538, isr_pc 0x8C13053C and
+# neighbours): Flycast holds 60000100/8C1F0DD0/.../8C0FF03C written by the
+# guest ISR fiber switch; ours stay 0 because fiber.c does that switch natively.
+ram 8C13052C 8C130540
+
+# ---------------------------------------------------- interrupt bookkeeping
+# Master ISR scratch (saved interrupted SP 0x8C104910, syIntEvent 0x8C104918,
+# syIntNestCount 0x8C104920) and the ISR stub's data word 0x8C1045D0: values
+# of the last interrupt (e.g. saved SP 8C00F38C vs 8C00F378 at frame 100).
+ram 8C104910 8C104924
+ram 8C1045D0 +4
+# The same data word in the RAM copy of that ISR stub (syIntISRTop copied to
+# VBR+0x600 = 0x8C00FA00; MOVA/MOV.L @(...,PC) at 0x8C00FA2A stores the
+# interrupted R0 at 0x8C00FA50). Our dispatcher runs copied code as the
+# translation of its source (dispatch.c lookup_copy), so our store lands at
+# 0x8C1045D0 instead and this word keeps the copied value.
+ram 8C00FA50 +4
+
+# --------------------------------------------------------- timing counters
+# Timer/vsync counts and timestamps. Our runtime and Flycast run a different
+# number of SH4 cycles/TMU ticks per frame (at frame 100 _nj_wait_vsync_in_ =
+# 0x0023BEAB in Flycast, 0x00151DC9 in ours), so these never match exactly.
+ram 8C1565E0 8C156600   # adxt_vsync_cnt and ADX timing words
+ram 8C158658 8C1586C4   # syTmr timestamps (lsc_init_cnt+0x78..+0xE4)
+ram 8C1BA624 +4         # sygRtcCount (RTC)
+ram 8C1C92E0 +8         # _nj_wait_vsync_in_ timestamps
+ram 8C233100 8C233124   # kmiIntStatisticData (Kamui interrupt statistics)
+ram 8C1F8040 8C1F81E0   # sdlG2DmaHistory (G2 DMA history with timestamps)
+ram 8C1FF6A0 +8         # sdgMemBlk timestamps
+ram 8C1FF6E0 +8
+ram 8C1FF760 +8
+# Sound command queue (sdgHostCmd2ndBuf 0x8C200A94: 512 sd_host_cmd_entry of
+# 0x20 bytes): each entry's time word (+4) is syTmrGetCount at sdHostCmdSet
+# (e.g. 0x1E63B0 vs 0x1D8742 for the same command 0x81); valid/cmd match.
+ram 8C200A98 +4 every 20 200
+
+# ---------------------------------------------------- hardware configuration
+# syExtChkInit (shinobi sg_exchk.c) reads the modem ID at 0xA0600004 (type,
+# 0x10 = modem) and 0xA0600000 (info: speed bits 0xC0, country bits 0x0F) and
+# stores speed, country, present here. Flycast reports a 33.6k modem with
+# country code 2 (EU): 1, 2, -1. Our runtime (hle.c modem_init) defaults to
+# the US console's 56k modem (2, 1, -1); ILLBLEED_MODEM=33k-eu reproduces
+# Flycast's bytes exactly, =none gives -2, -2, 0.
+ram 8C15662C 8C156638
+# Flash (system/ISP partitions) copied into RAM: Flycast's flash holds
+# "SEGA...flycast1" and "PWBrowser" ISP records, our HLE flash is blank
+# (0xFF). Configuration difference, not a translation bug.
+ram 8C165740 8C1676D0
+# The flash syscfg record (partition 2, block 5) as read into the fm buffer
+# (0x8C163880) and its copy in _mp (0x8C207E00): Flycast rewrites the record
+# on every boot with the host clock (time = secs since 1950, e.g. 0x90B3A93B
+# vs ours 0x90B40114) and autostart = 1 (ours 0); the CRC (+0x3E) follows.
+# _mp+0x14 is the partition's record count (Flycast appends one record per
+# boot plus its ISP records: 0x74 vs 2). Host time/emulator state, not code.
+ram 8C163882 +8
+ram 8C1638BE +2
+ram 8C207E02 +8
+ram 8C207E3E +2
+ram 8C207DDC +1

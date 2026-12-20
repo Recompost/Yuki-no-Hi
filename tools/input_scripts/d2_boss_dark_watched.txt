@@ -1,0 +1,13 @@
+# D2 (USA): d2_boss_dark_ff.txt watched: the same state at the player's wait
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0x1 3000
++60 -
+log the dark phase's opening wait
++40 -
+wait-mem32 0x8C3C8250 == 1 3000
+log the COMPACT is given
++9000 -
+hash waits
+log the voice is over: the player's wait
++20 -
+exit

@@ -1,0 +1,22 @@
+#version 450
+// Box reduction of the N x internal-resolution picture to the native size
+// (pvr_vk.c), packed as RGBA8 (R low byte) straight into the host-visible
+// readback buffer.  Same arithmetic as reduce() in pvr_soft.c: per channel
+// (sum of the N*N 8-bit values + N*N/2) / (N*N).  x0 skips the widescreen
+// columns on the left: the native picture is the wide picture's centre.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform sampler2D src;
+layout(set = 0, binding = 1) writeonly buffer Out { uint px[]; } dst;
+layout(push_constant) uniform P { uint w, h, scale, x0; } p;
+
+void main() {
+    uvec2 at = gl_GlobalInvocationID.xy;
+    if (at.x >= p.w || at.y >= p.h) return;
+    uvec4 acc = uvec4(0);
+    for (uint j = 0u; j < p.scale; j++)
+        for (uint i = 0u; i < p.scale; i++)
+            acc += uvec4(round(texelFetch(src, ivec2(at * p.scale + uvec2(p.x0 + i, j)), 0) * 255.0));
+    uint n = p.scale * p.scale;
+    uvec4 o = (acc + n / 2u) / n;
+    dst.px[at.y * p.w + at.x] = o.r | (o.g << 8) | (o.b << 16) | (o.a << 24);
+}

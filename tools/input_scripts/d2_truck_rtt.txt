@@ -1,0 +1,28 @@
+# D2 (USA): the truck cutscene's motion blur, a render to texture blended back
+# each frame (pvr_display.c "High-resolution render to texture"; test
+# d2_truck_rtt).  Needs a save state outside the truck on disc 1, beside the
+# cab door, before the drive (D2_TRUCK_STATE; the test copies it to
+# start.ilbstate, a player's state is never in the repository; made from the
+# owner's F5 truck_before_cutscene, December 2026).  A at the door gets her in
+# the cab; in the cab, the stick and A start the drive.  The crash shot from
+# above renders the frame to a 640x480 RGB565 texture and draws it back over
+# the next one; the textures must come from the render's GPU picture.  The
+# stick here is the modern movement (ILLBLEED_MOVEMENT=1, turning 0; the test
+# sets them): camera-relative, as the owner plays.
+loadstate start.ilbstate
+#   0x8C688E40  the game's mode mask: set once the state has loaded
+wait-mem32 0x8C688E40 & 0xFFFFFFFF 3000
+wait 20
+# turn to the cab door and open it
+0 - 30 x=0.99 y=0.0
+10 A 4
+25 A 4
+log at the door
+wait 1450
+# in the cab: the drive
+0 - 12 x=0.05 y=-0.99
++60 A 9
++40 A 9
+log drive
+wait 3100
+exit

@@ -1,0 +1,27 @@
+# D2 (USA): LB closes the map LB opened (hostopt lb_map, Enhanced; d2_game.c
+# "The map from LB", g_mi.lbb; test d2_lb_map_toggle).  The run's save state
+# is a player's, riding the snowmobile at rest on disc 2
+# (D2_SNOWMOBILE_STATE, copied to start.ilbstate).  LB is the host pad's
+# button (hostpad.c: the game's own map button on foot with lb_map on; riding
+# it is L, so this gets off first).
+#   off the snowmobile (A), on foot in the snow: LB opens the map, LB closes
+#   it (a B played), on foot again (2)
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the mode mask: 0x0A riding (2 on foot + 8), 2 on foot
+#   0x8C3C70BC  the status screen: 1 while open
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0xA 3000
++30 -
+log off the snowmobile: LB on foot
+wait-mem32 0x8C688E40 == 2 1200 press=A every=30 frames=6
++60 -
++0 LB 6
+wait-mem32 0x8C3C70BC == 1 300
++240 -
+log LB on the map
++0 LB 6
+wait-mem32 0x8C3C70BC == 0 300
+wait-mem32 0x8C688E40 == 2 300
++60 -
+exit

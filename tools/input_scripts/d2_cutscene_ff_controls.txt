@@ -1,0 +1,41 @@
+# D2 (USA): the cutscene fast-forward's controls (runtime/src/d2_game.c; test
+# d2_cutscene_ff_controls).  New game; in the opening's first in-engine scene
+# (Kimberly in bed):
+#   - Start held 20 vblanks (under the 24 of the hold) is a tap: the game's
+#     pause comes up and no fast-forward starts; a second tap resumes;
+#   - one press of R3 (the right stick clicked) starts the fast-forward at
+#     once; a Start press stops it (and is not passed on: no pause);
+#   - Start held 30 vblanks starts it (the 0.4 s hold); it then runs on after
+#     Start is let go, until the scene ends and the player has control.
+# The test also draws the skip indicators headless (ILLBLEED_OVERLAY_TEST_SKIP)
+# and expects the hold ring and the ">>" to be drawn.
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x20 in a scene, 0x01 a fight
+#   0x8C2EF230  1 while a scene is paused (Start), else 0
+1500 START
++90 START
+wait-mem32 0x8C688E40 == 0x2020 3000
+log the bed scene
++60 START 20
++0 -
+wait-mem32 0x8C2EF230 == 1 60
+log paused by a 20-vblank Start press
++30 START 10
++0 -
+wait-mem32 0x8C2EF230 == 0 60
+log resumed
++30 RS 5
++0 -
+log R3 pressed
++60 START 5
++0 -
++40 -
+wait-mem32 0x8C2EF230 == 0 2
+log stopped by Start, not paused
++30 START 30
++0 -
+wait-mem32 0x8C688E40 & 1 40000 press=A every=40
+log control: the first fight
++60 -
+exit

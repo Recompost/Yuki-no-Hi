@@ -1,0 +1,24 @@
+# D2 (USA): a new game from a later disc.  From a state in play on disc 2, 3
+# or 4 (D2_DISC2END_STATE, D2_DISC3_STATE, D2_DISC4_STATE; the test copies it
+# to start.ilbstate, a player's state is never in the repository): the game's
+# own soft reset (A+B+X+Y, then Start) to the title, Start, UP from Load Game
+# (preselected with a save on the card) to Start Game, A.  The continue task
+# (mode bit 0x8000) asks for disc 1; the automatic swap puts it in and the
+# opening starts (mode 0x2020), with no button pressed after Start Game and
+# the change-disc screen hidden to its last frame (tests d2_new_game_disc2 / 3 / 4).
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 & 0x43 3000
++100 A+B+X+Y 24
++12 A+B+X+Y+START 12
+wait-mem32 0x8C688E40 == 0x4000 3000
++100 START 8
+wait-mem32 0x8C688E40 == 0x10000000 600
++130 UP 6
++70 A 8
+wait-mem32 0x8C688E40 & 0x8000 600
+log start game asks for a disc
+wait-mem32 0x8C688E44 == 1 1500
+log the current disc is 1
+wait-mem32 0x8C688E40 == 0x2020 3000
+log the opening runs
+exit

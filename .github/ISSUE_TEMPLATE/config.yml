@@ -1,0 +1,7 @@
+# Issues are bug reports only (bug_report.yml); questions go to Discussions.
+# The repository is also named in config/d2/package.json ("repo").
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and help
+    url: https://github.com/Recompost/Yuki-no-Hi/discussions
+    about: Setting up, controls, "is this normal?" - ask in Discussions.

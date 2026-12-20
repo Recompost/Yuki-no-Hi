@@ -1,0 +1,33 @@
+# D2 (USA): the ending's Millennium Countdown Clock crossing into 2001 (test
+# d2_ending_clock_2001, ILLBLEED_RTC pinned).  The same state and fast-forward
+# as d2_ending_clock.txt (D2_ENDING_CLOCK_STATE; SKIPs without), the clock
+# pinned to read 2000-12-31 23:59:12 as the clock screen starts: at midnight
+# the date turns to 2001-01-01 and the game sets its new-century word, which
+# puts up its greeting under the clock (seen in the frame dumps; the text is
+# the game's and is not repeated here).  A clock screen started in 2001 or
+# later never sets it (a state saved on the screen in 2026 and run across the
+# same midnight keeps it 0).
+#
+# Game-state words: see d2_ending_clock.txt.
+loadstate start.ilbstate
+wait-mem32 0x8C688EFC == 10 600
++30 START 30
+wait-mem32 0x8C688EFC == 11 25000
+log event 11: the clock
+wait-mem16 0x8C3C8C30 == 2000 1200
+wait-mem32 0x8C3C8C30 == 0x1F0C07D0 60
+log the clock reads 2000-12-31
+wait-mem16 0x8C3C8C34 == 0x3B17 60
+log the clock reads 23:59
+wait-mem32 0x8C3C8C58 == 0 60
+log no greeting before midnight
+wait-mem32 0x8C3C8C30 == 0x010107D1 3600
+log the clock reads 2001-01-01
+wait-mem16 0x8C3C8C34 == 0 60
+log the clock reads 0:00
+wait-mem32 0x8C3C8C58 == 1 120
+log the game's new-century word is set
++600 -
+wait-mem32 0x8C3C8C58 == 1 10
+log it stays set
+exit

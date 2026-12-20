@@ -1,0 +1,32 @@
+# D2 (USA): d2_outdoor_fight's route made independent of the boot's speed, for
+# a side-by-side run with Flycast (tools/oracle/d2_flycast_drive.py) and ours
+# with ILLBLEED_CPI=4 (Flycast's interpreter is ~4 cycles an instruction, so
+# fixed vblank times from a CPI-1 run miss the title).  Same card on both
+# sides (a Mountain Hut save in A1).  `#fc` lines are comments to our runtime
+# and commands to the Flycast driver.
+#
+# Game-state word: 0x8C688E40 the mode mask (*0x8C2D1244; findings d2.md):
+#   0x200 the title, 2 on foot outdoors, bit 0x01 a fight, 0x20 a scene
+#   (the fight's end); 0x8C3C7CF8 the title's phase (0 PRESS START, 1 menu)
+wait-mem32 0x8C688E40 & 0x200 12000
+log the title: Start until its menu
+wait-mem32 0x8C3C7CF8 == 1 6000 press=START every=90 frames=8
+log the title menu: Load Game (preselected with a card)
++90 START 8
+log VMU A1, File 1, Load data: Yes, Load Completed (each screen waits for its
+log press, so the gaps are long: early presses are lost at CPI 4)
++500 A 8
++300 A 8
++200 UP 6
++60 A 8
++400 A 8
+wait-mem32 0x8C688E40 == 2 4000
+log on foot outdoors: walking until an encounter
++60 -
+wait-mem32 0x8C688E40 & 1 12000 press=- every=1 frames=1 y=-1
+log the encounter: A (fire) until the fight is over
+#fc ram enc.bin
+wait-mem32 0x8C688E40 & 0x20 8000 press=A every=8 frames=6
+log the fight is over (its closing scene: mode bit 0x20)
++300 -
+exit

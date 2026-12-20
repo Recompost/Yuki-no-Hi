@@ -1,0 +1,32 @@
+# D2 (USA): a state loaded while the change-disc screen is hidden takes its
+# cover off at once (runtime/src/d2_game.c swap_cover_load; code review
+# REVIEW-D2-1 #11; test d2_disc_change_load).  The cover (the picture black,
+# unpaced, the audio held) is host-only and belongs to the screen it covers;
+# before, it stayed after the load until the next frame without the continue
+# task's mode (0x8000) or 30 vblanks without the screen.
+# The way in is d2_disc_change_12's (D2_SOUNDFB_STATE, disc 1's last event
+# forced in its last scene): a state is saved in that scene first and loaded
+# back while the screen asks for disc 2, before the automatic swap opens the
+# tray (60 vblanks after the request).
+#
+# Game-state words (findings skill d2.md):
+#   0x8C688E40  the game's mode mask: 0x8000 the continue task, 0x20 a scene
+#   0x8C3C8098  the disc the change-disc screen asks for
+#   0x8C4BF5A8  SETNEXTTASKDEMO's block: +0xC the next event, +0x10 its flags
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0x2020 10000
+log the scene after the flashback
+savestate scene.ilbstate
++8000 -
+log disc 1's end: event 0x147 next
+poke32 0x8C4BF5B4 0x147
+poke32 0x8C4BF5B8 0
+wait-mem32 0x8C688E40 & 0x8000 6000
+log the continue task
+wait-mem32 0x8C3C8098 == 2 600
+log the change-disc screen asks for disc 2
++20 -
+loadstate scene.ilbstate
+log the scene's state loaded
++120 -
+exit

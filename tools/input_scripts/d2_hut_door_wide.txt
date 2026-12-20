@@ -1,0 +1,40 @@
+# D2 (USA): walking into the Mountain Hut at 16:9 keeps the wide picture
+# (runtime/src/d2_wide.c scope_seen; test d2_hut_door_wide).  Needs a save
+# state outside the hut's door a few steps away (D2_HUT_DOOR_STATE; the test
+# copies it to start.ilbstate, a player's state is never in the repository;
+# made from report 20261215-212633's replay at vblank 235700).  The stick
+# below is that report's, from the state on: she walks in, and the game's
+# door transition darkens the picture with the same two 2D draws as the
+# rifle's scope mask (mode mask 0x1002: no rifle), then cuts to the scene
+# inside.  Before the fix they were taken for the scope and everything
+# beside the 4:3 centre went black for ~1.5 s.
+loadstate start.ilbstate
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 0x2 on foot here; the
+#               stick times below count from when the state runs
+wait-mem32 0x8C688E40 & 0x2 3000
+0 - 2 x=0.4531 y=-0.9922
+2 - 2 y=-0.9922
+4 - 2 x=-0.1484 y=-0.9922
+6 - 2 y=-0.9922
+8 - 2 x=-0.1406 y=-0.9922
+10 - 38 y=-0.9922
+48 - 2 x=-0.1953 y=-0.9922
+50 - 31 y=-0.9922
+81 - 1 x=0.2422 y=-0.9922
+82 - 1 x=0.1094 y=-0.9922
+83 - 1 x=0.3047 y=-0.9922
+84 - 1 x=0.4297 y=-0.9922
+85 - 1 x=0.8828 y=-0.9922
+86 - 1 x=0.8438 y=-0.9922
+87 - 9 x=0.9922 y=-0.9922
+96 - 6 x=0.1641 y=-0.9844
+102 - 1 x=0.1641 y=-0.9609
+103 - 1 x=0.1641 y=-0.9453
+104 - 1 x=0.1641 y=-0.9219
+105 - 12 x=0.1641 y=-0.9141
+117 - 1 x=0.1562 y=-0.7578
+118 - 1 x=0.1562 y=-0.6953
+119 - 1 x=0.1328 y=-0.4375
+120 - 1 x=0.1094 y=-0.2891
+wait 200
+exit

@@ -1,0 +1,15 @@
+# D2 (USA): a burst of slow GPU renders is absorbed by the renders in
+# flight (runtime/src/pvr_display.c GPU_INFLIGHT_STEADY; test d2_gpu_burst).
+# Needs a save state in any 3D scene (D2_GPU_BURST_STATE; the test copies it
+# to start.ilbstate, a player's state is never in the repository; made from
+# report 20261216-102806, disc 2).  The test makes 8 renders slow on any
+# machine (ILLBLEED_TEST_GPU_SLOW: filtered blits at each render's start, the
+# way a GPU clock ramp after a light screen slows them; after 60 renders, in
+# the scene); the emulation must not wait for them.  With 6 in flight (the
+# 0.5.5 depth) it waited 25-55 ms for each of the last renders of such a
+# burst, and the audio ran dry.
+loadstate start.ilbstate
+#   0x8C688E40  the game's mode mask: set once the state has loaded
+wait-mem32 0x8C688E40 & 0xFFFFFFFF 3000
+wait 300
+exit

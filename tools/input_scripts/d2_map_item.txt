@@ -1,0 +1,101 @@
+# D2 (USA): the MAP used from the quick item list opens the status screen's
+# map (runtime/src/d2_game.c, hostopt map_item_opens_map; test d2_map_item).
+# Needs a memory card whose first file is saved at the Mountain Hut with MAP A
+# in the inventory (D2_FREE_ROAM_CARD; the test copies it, a player's save is
+# never written): Load Game, then on foot outside the hut.  The status screen
+# is first opened and closed with its cursor on another shelf; the MAP is then
+# used while walking; one B on that map returns to play (the shelves' own
+# close is played for it); the map opened through the status screen still
+# takes the game's B, B; then the quick list works again.
+#
+# Game-state words (findings skill d2.md, "The quick item list and the status
+# screen"):
+#   0x8C688E40  the game's mode mask (*0x8C2D1244): 2 on foot outdoors, 0x100
+#               while the quick item list is up, 0x80 the status screen
+#   0x8C3C80C4  the quick item list's state: 2 while it is up
+#   0x8C3C80F4  the selected item: 0x17 MAP A
+#   0x8C3C70BC  the status screen: 1 while open
+#   0x8C3C712C  its shelf cursor: 0 MAP, 1 inventory, 2 weapons
+#   0x8C3C7130  its page: counts up to 0xFF (the shelves) while the screen opens,
+#               passing 0x40; after that 0x40 is the map
+#   0x8C3C710C  2 while the map is shown
+1500 START
++90 START 8
+log Load Game: the card in A1, file 1, Yes
++200 A 8
++200 A 8
++60 UP 6
++30 A 8
++150 A 8
+wait-mem32 0x8C688E40 == 2 3000
+log on foot outdoors
++120 -
+log the status screen with Start, the cursor two shelves down, B back to play
++0 START 8
+wait-mem32 0x8C3C70BC == 1 300
++150 -
++0 DOWN 6
+wait-mem32 0x8C3C712C == 1 120
++20 -
++0 DOWN 6
+wait-mem32 0x8C3C712C == 2 120
++20 -
++0 B 6
+wait-mem32 0x8C3C70BC == 0 600
+wait-mem32 0x8C688E40 == 2 600
++60 -
+log walking: L, Right to MAP A, A
++0 - 30 y=-1
++0 L 20 y=-1
+wait-mem32 0x8C3C80C4 == 2 60
+wait-mem32 0x8C3C80F4 == 0x17 300 press=RIGHT every=20 y=-1
++20 - 10 y=-1
++0 A 6 y=-1
++0 - 30 y=-1
+wait-mem32 0x8C3C70BC == 1 300
+log the status screen is open
+wait-mem32 0x8C3C7130 == 0 60
+wait-mem32 0x8C3C7130 == 0xFF 600
+log the status screen has opened (the shelves)
+wait-mem32 0x8C3C7130 == 0x40 600
+wait-mem32 0x8C3C710C == 2 2
+wait-mem32 0x8C3C712C == 0 2
+log the map is shown
++120 -
+log one B on the shortcut's map: back to play (the shelves' close is played)
++0 B 6
+wait-mem32 0x8C3C70BC == 0 300
+wait-mem32 0x8C688E40 == 2 600
+log back in play after one B
++60 -
+log the map through the status screen: Start, A on the MAP shelf; B the shelves, B play
++0 START 8
+wait-mem32 0x8C3C70BC == 1 300
++150 -
+wait-mem32 0x8C3C7130 == 0xFF 600
+wait-mem32 0x8C3C712C == 0 2
++30 -
++0 A 6
+wait-mem32 0x8C3C7130 == 0x40 300
+wait-mem32 0x8C3C710C == 2 2
+log the map is shown (status screen)
++120 -
++0 B 6
+wait-mem32 0x8C3C7130 == 0xFF 300
+log the shelves after one B
++90 -
+wait-mem32 0x8C3C70BC == 1 2
+wait-mem32 0x8C3C7130 == 0xFF 2
+log the screen stays open on the shelves
++0 B 6
+wait-mem32 0x8C3C70BC == 0 600
+wait-mem32 0x8C688E40 == 2 600
+log back in play after the second B: the quick list opens and closes again
++60 -
++0 L 20
+wait-mem32 0x8C3C80C4 == 2 60
++20 -
++0 B 6
+wait-mem32 0x8C688E40 == 2 120
++30 - 30 y=-1
+exit

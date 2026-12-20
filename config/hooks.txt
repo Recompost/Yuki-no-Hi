@@ -1,0 +1,12 @@
+# Entry hooks of normal builds (recomp.py --hooks, the default file): each
+# listed function calls sh4rt_hook(c, addr) at entry (runtime/src/oracle.c),
+# which hands the free camera's addresses to runtime/src/freecam.c.  A hook
+# that has nothing to do returns at once and changes no guest state, so the
+# golden hashes are the same with or without this file.  Oracle builds use
+# config/oracle_hooks.txt instead (no free camera there).
+0x8C03D918  # camera update: builds the view from 0x8C1A5140 (free camera)
+0x8C07FFFC  # stage-part draw loop: its +-36 deg view-angle cull (R6) widened at widescreen (pvr_display.c)
+0x8C053920  # player task per-frame (r5 = task): the player-free test (cheats.c)
+0x8C03A21C  # enemy task per-frame (r5 = enemy object; s16 HP +0x30, max +0x32): one-hit kills (cheats.c)
+0x8C012088  # enemy hit and action update (r4 = enemy object + 0x20): one-hit kills past the armour (cheats.c)
+0x8C0169A4  # the doll's on-hit handler (attraction 4; r4 = enemy object + 0x20): one-hit kills past its wake-up hit (cheats.c)
