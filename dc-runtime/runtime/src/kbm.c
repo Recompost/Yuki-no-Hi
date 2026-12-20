@@ -153,7 +153,8 @@ static void map_keys(int *latch, kbm_layout_state *st, kbm_down_fn down, void *u
     }
     const kbm_layout *lay = K.ram && g->layout ? g->layout(K.ram) : NULL;
     float notches = K.wheel;   /* the wheel is the layout's: dropped where it has no part */
-    K.wheel = 0.f;
+    if (lay && lay->wheel_game) notches = 0.f;   /* the game's code takes them */
+    else K.wheel = 0.f;
     int ready = !lay || !g->wheel_ready || g->wheel_ready(K.ram, lay);
     if (kbm_map_layout(g_hostopt.kb, lay, st, down, user, notches, ready, holly_raise_count(0, 3), out))
         fprintf(stderr, "[kbm] vblank %llu: keys: %s\n", (unsigned long long)holly_raise_count(0, 3), lay ? lay->name : "plain");
@@ -174,7 +175,7 @@ static int g_raw_registered;
  * HM10A: 69.4 ms, "Waiting/Executive at ntdll+0x1664c7" = the ioctl's
  * return; with the console host suspended a call waits as long as the
  * suspension, timing.md).  The window does not change while the process
- * runs (it never calls FreeConsole / AllocConsole), so it is asked once,
+ * runs (main.c calls FreeConsole first thing, before this), so it is asked once,
  * at start-up (kbm_console_window_init) or else at the first poll. */
 static HWND g_con_hwnd;
 static int g_con_hwnd_known;

@@ -144,7 +144,10 @@ uint32_t hostopt_map_buttons(uint16_t xi, int *lt, int *rt) {
         if (i == XB_RB && rblock) continue;
         if (g_menu_held & k_xi_bits[i]) continue;
         if ((i == XB_LB && taken[0]) || (i == XB_RB && taken[1])) {
-            pressed |= bits[step[i == XB_RB]];
+            int s = step[i == XB_RB];
+            if (s == DCB_LTRIG) *lt = 255;   /* a trigger (D2: the scope's zoom) */
+            else if (s == DCB_RTRIG) *rt = 255;
+            else pressed |= bits[s];
             continue;
         }
         if (i == XB_LB && lbgame) {   /* the game's own LB: not its remapping */
@@ -171,7 +174,9 @@ uint32_t hostopt_map_script_shoulders(uint16_t xi, int *lt, int *rt) {
         int i = sh[k], step, taken = shoulder_taken(i, (xi & k_xi_bits[i]) != 0, &step);
         if (!(xi & k_xi_bits[i]) || (i == XB_LB && lblock) || (i == XB_RB && rblock)) continue;
         if (taken) {
-            pressed |= bits[step];
+            if (step == DCB_LTRIG) *lt = 255;
+            else if (step == DCB_RTRIG) *rt = 255;
+            else pressed |= bits[step];
             continue;
         }
         if (i == XB_LB && game_pad_lb_game()) {

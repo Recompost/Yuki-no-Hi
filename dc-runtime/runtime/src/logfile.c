@@ -8,9 +8,11 @@
  *   ILLBLEED_LOG=0/none   no log file
  *
  * The previous session's log is kept as log.prev.txt (<name>.prev<ext>).  If
- * the error output already goes to a file (tools/play.ps1, `2> log.txt`),
- * that file is the log.  With a console or a pipe (a launcher reading the
- * output) the output is teed: the file first, then, through a bounded queue
+ * the error output already goes to the log file itself (tools/play.ps1:
+ * build\play\log.txt beside its ILLBLEED_VMU), that file is the log.  With a
+ * console, a pipe (a launcher reading the output) or another file (a
+ * launcher capturing it into its own file) the output is teed: the log file
+ * first, then, through a bounded queue
  * and a thread of its own, the original output (a stalled console drops
  * lines from the console, never from the file).  In every case fd 2 writes
  * into a 1 MiB pipe and a thread copies it to the file, so no write of the
@@ -770,12 +772,40 @@ void sh4rt_log_init(void) {
     SetConsoleCtrlHandler(log_ctrl_handler, TRUE);
 }
 
+/* h is the file at path (both name the same file on disk) */
+static int same_file(HANDLE h, const char *path) {
+    HANDLE p = CreateFileA(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                           FILE_ATTRIBUTE_NORMAL, NULL);
+    if (p == INVALID_HANDLE_VALUE) return 0;
+    BY_HANDLE_FILE_INFORMATION a, b;
+    int same = GetFileInformationByHandle(h, &a) && GetFileInformationByHandle(p, &b) &&
+               a.dwVolumeSerialNumber == b.dwVolumeSerialNumber && a.nFileIndexHigh == b.nFileIndexHigh &&
+               a.nFileIndexLow == b.nFileIndexLow;
+    CloseHandle(p);
+    return same;
+}
+
 static void log_init_target(void) {
     const char *e = getenv("ILLBLEED_LOG");
     if (e && (!strcmp(e, "0") || !_stricmp(e, "none") || !_stricmp(e, "off"))) return;
     HANDLE eh = GetStdHandle(STD_ERROR_HANDLE);
     DWORD type = eh && eh != INVALID_HANDLE_VALUE ? GetFileType(eh) : FILE_TYPE_UNKNOWN;
-    if (type == FILE_TYPE_DISK && !(e && *e)) {      /* already a file: that is the log */
+    /* The error output already goes to a file.  When that file is the log
+     * itself (tools/play.ps1: build\play\log.txt beside its ILLBLEED_VMU) it
+     * stays the only log, as before.  Any other file (a launcher capturing
+     * the output into its own file, `2> out.txt`) is teed like a pipe or a
+     * console: saves\log.txt is still written, so a player's log is where
+     * the README and the bug report look for it (1.0.x: RecompLauncher). */
+    char want[1024];
+    want[0] = 0;
+    if (type == FILE_TYPE_DISK && !(e && *e)) {
+        char d[900];
+        if (default_dir(d, sizeof d) == 0) snprintf(want, sizeof want, "%s\\log.txt", d);
+        if (want[0] && same_file(eh, want)) want[0] = 0;
+    }
+    int stderr_is_log = type == FILE_TYPE_DISK && !(e && *e) && !want[0];
+stderr_file:
+    if (stderr_is_log) {      /* already the log file */
         WCHAR w[1024];
         DWORD n = GetFinalPathNameByHandleW(eh, w, 1024, FILE_NAME_NORMALIZED);
         if (n && n < 1024) {
@@ -802,6 +832,8 @@ static void log_init_target(void) {
     }
     if (e && *e) {
         snprintf(g_log_path, sizeof g_log_path, "%s", e);
+    } else if (want[0]) {
+        snprintf(g_log_path, sizeof g_log_path, "%s", want);
     } else {
         char d[900];
         if (default_dir(d, sizeof d) != 0) return;
@@ -823,6 +855,11 @@ static void log_init_target(void) {
     if (g_file == INVALID_HANDLE_VALUE) {
         fprintf(stderr, "[log] cannot write %s (error %lu): no log file\n", g_log_path, (unsigned long)GetLastError());
         g_log_path[0] = 0;
+        if (want[0]) {   /* the file the output already goes to stays the log, as before */
+            want[0] = 0;
+            stderr_is_log = 1;
+            goto stderr_file;
+        }
         return;
     }
     fflush(stderr);
@@ -868,7 +905,13 @@ static int log_pipe(HANDLE orig, int console) {
     }
     _close(fd);
     SetStdHandle(STD_ERROR_HANDLE, (HANDLE)_get_osfhandle(2));
-    if (keep != INVALID_HANDLE_VALUE) {
+    /* a file (a launcher capturing the output into its own file) is written
+     * by the copy thread itself, after the log file: a disk never stops
+     * reading as a console or a pipe can, and through the queue a burst
+     * bigger than it would be dropped from that file */
+    if (keep != INVALID_HANDLE_VALUE && GetFileType(keep) == FILE_TYPE_DISK) {
+        g_orig = keep;
+    } else if (keep != INVALID_HANDLE_VALUE) {
         g_orig = keep;
         InitializeCriticalSection(&g_con_lock);
         g_con_q = (char *)malloc(CON_QUEUE);

@@ -2,6 +2,22 @@
 
 Yuki no Hi's releases, newest first.
 
+## v1.0.2
+
+- Fixed a console window opening beside the game when RecompLauncher starts it.
+  Closing that window also closed the game.
+- The log file `saves\log.txt` is now also written when the game is started from
+  RecompLauncher.
+- Fixed cutscenes that start outdoors, such as the ones outside the first cabin:
+  they could not be fast-forwarded, and the setting that zooms cutscenes to fill
+  the screen did nothing in them.
+- The mouse now aims the hunting rifle's scope. The mouse wheel zooms, forward in
+  and back out, and so do W and S.
+- Fixed holding Start in some cutscenes fast-forwarding behind the game's pause
+  screen.
+- Through the hunting rifle's scope, LB and RB zoom out and in, and clicking the
+  right stick (R3) jumps all the way in or back out (Enhanced).
+
 ## v1.0.1
 
 - Fixed setup through RecompLauncher stopping with code 2 when the discs are .gdi

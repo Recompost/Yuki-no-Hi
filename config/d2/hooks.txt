@@ -33,6 +33,7 @@
 0x8C15DDEC   # the same
 0x8C15FF8C   # the same
 0x8C165D98   # the same
+0x8C095CB8   # the view through the hunting rifle's scope, per frame: the mouse and the wheel (d2_game.c scope_entry)
 0x8C13FB7C   # is a stream still playing (the final boss's dark phase: its voice; d2_game.c boss_dark)
 0x8C04AE86   # a shot takes a round (assist Infinite ammo: d2_game.c ammo_entry / ammo_exit)
 0x8C04AE86 exit   # the same

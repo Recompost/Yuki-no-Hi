@@ -166,6 +166,7 @@ typedef struct {
     const kbm_rule *rules;
     int nrules;
     uint8_t wheel_up, wheel_down;   /* KO_* a notch presses (KO_NONE: the wheel does nothing) */
+    uint8_t wheel_game;             /* 1: the notches are left for the game's code (kbm_wheel_take) */
 } kbm_layout;
 typedef struct {
     const int *defaults;                 /* KA_COUNT packed bindings */

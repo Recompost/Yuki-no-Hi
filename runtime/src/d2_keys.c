@@ -18,7 +18,10 @@
  *    fight's controls): W / left click the throttle (R), S / right click the
  *    brake (L), A / D steer; W and S are not the stick there (up only makes
  *    a harder start and turns her off her line).
- * The mouse in a fight's aim and in first person is d2_game.c's. */
+ *  - through the rifle's scope: W / S zoom in / out (R / L), the wheel too
+ *    (d2_game.c takes its notches), A / D and the arrow keys turn the view as
+ *    the stick; fire and the rest as on foot.
+ * The mouse in a fight's aim, in the scope and in first person is d2_game.c's. */
 #include "kbm.h"
 #include "sh4.h"
 #include "sh4rt.h"
@@ -39,7 +42,8 @@ static const int k_new[KA_COUNT] = {
     [KA_DUP] = 0x26, [KA_DDOWN] = 0x28, [KA_DLEFT] = 0x25, [KA_DRIGHT] = 0x27};
 
 static const char *const k_labels[KA_COUNT] = {
-    [KA_FORWARD] = "Move forward (snowmobile: throttle)", [KA_BACK] = "Move back (snowmobile: brake)",
+    [KA_FORWARD] = "Move forward / throttle / scope zoom in",
+    [KA_BACK] = "Move back / brake / scope zoom out",
     [KA_LEFT] = "Move left; fight: next target left", [KA_RIGHT] = "Move right; fight: next target right", [KA_WALK] = "Walk (hold)",
     [KA_ACTION] = "Examine / confirm, fire, get on/off (A)",
     [KA_CANCEL] = "Back, next target right (B)",
@@ -71,6 +75,15 @@ static const kbm_rule k_ride_rules[] = {
     {KA_CONTEXT, 0, KO_RT, 0},
     {KA_FIRST, KBM_VK_RBUTTON, KO_LT, 0},
 };
+static const kbm_rule k_scope_rules[] = {
+    {KA_FORWARD, 0, KO_RT, 0},
+    {KA_BACK, 0, KO_LT, 0},
+    {KA_DUP, 0, KO_SUP, 0},
+    {KA_DDOWN, 0, KO_SDOWN, 0},
+    {KA_DLEFT, 0, KO_SLEFT, 0},
+    {KA_DRIGHT, 0, KO_SRIGHT, 0},
+};
+static const kbm_layout k_scope = {.name = "scope", .rules = k_scope_rules, .nrules = COUNT(k_scope_rules), .wheel_game = 1};
 static const kbm_layout k_menu = {"menu", k_menu_rules, COUNT(k_menu_rules), KO_DLEFT, KO_DRIGHT};
 static const kbm_layout k_fight = {"fight", k_fight_rules, COUNT(k_fight_rules), KO_X, KO_B};
 static const kbm_layout k_ride = {"snowmobile", k_ride_rules, COUNT(k_ride_rules), KO_NONE, KO_NONE};
@@ -91,11 +104,13 @@ static uint32_t rd(const uint8_t *ram, uint32_t a) {
     return v;
 }
 
+int d2_scope_live(void);   /* d2_game.c: the view is through the rifle's scope */
 static const kbm_layout *layout_now(const uint8_t *ram) {
     uint32_t m = rd(ram, rd(ram, D2_MODE_PTR)), q = rd(ram, D2_MENU_STATE);
     if (m & M_SCENE) return NULL;
     if ((m & M_MENU) && (q == 2u || q == 4u)) return &k_menu;
     if (m & M_FIGHT) return &k_fight;
+    if (d2_scope_live()) return &k_scope;
     if ((m & (M_RIDE | M_MENU | M_EXP)) == M_RIDE) return &k_ride;
     return NULL;
 }

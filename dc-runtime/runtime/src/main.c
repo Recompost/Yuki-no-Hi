@@ -71,10 +71,40 @@ static const char *default_boot_path(char *out, size_t cap) {
     return out;
 }
 
+#ifdef _WIN32
+#include <io.h>
+/* The game is a console program (its log lines show in a terminal), so
+ * Windows gives it a console window of its own when whatever started it has
+ * none: a launcher starts game\<game>.exe directly, that window stayed open
+ * beside the game, and closing it ended the game.  When this process is the
+ * console's only one, the console was made for it alone: let it go, and the
+ * window closes.  From a terminal the console is shared (the shell is on it
+ * too) and stays.  Output that is not the console (a launcher's pipe, a file)
+ * is untouched; console output goes to NUL, and the session log (logfile.c,
+ * saves\log.txt) is written as before.  1 if the console was released. */
+static int g_console_released;
+static void release_own_console(void) {
+    DWORD ids[2];
+    if (GetConsoleProcessList(ids, 2) != 1) return;   /* 0: none; 2 or more: a terminal's */
+    HANDLE oh = GetStdHandle(STD_OUTPUT_HANDLE), eh = GetStdHandle(STD_ERROR_HANDLE);
+    int out_con = oh && oh != INVALID_HANDLE_VALUE && GetFileType(oh) == FILE_TYPE_CHAR;
+    int err_con = eh && eh != INVALID_HANDLE_VALUE && GetFileType(eh) == FILE_TYPE_CHAR;
+    fflush(stdout);
+    fflush(stderr);
+    if (!FreeConsole()) return;
+    g_console_released = 1;
+    if (out_con && freopen("NUL", "w", stdout))
+        SetStdHandle(STD_OUTPUT_HANDLE, (HANDLE)_get_osfhandle(_fileno(stdout)));
+    if (err_con && freopen("NUL", "w", stderr))
+        SetStdHandle(STD_ERROR_HANDLE, (HANDLE)_get_osfhandle(_fileno(stderr)));
+}
+#endif
+
 int main(int argc, char **argv) {
     /* the crash report's minidump helper (logfile.c), before anything else */
     if (argc >= 2 && !strcmp(argv[1], "--crash-dump")) return sh4rt_crash_dump_main(argc, argv);
 #ifdef _WIN32
+    release_own_console();
     /* a fatal error (abort, assert, crash) prints and exits: never a modal
      * dialog that blocks headless and scripted runs */
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
@@ -131,6 +161,9 @@ int main(int argc, char **argv) {
     if (argc >= 3 && !strcmp(argv[1], "--shadow-replay")) return sh4_shadow_replay(argv[2]);   /* shadow.c */
     if (argc >= 2 && !strcmp(argv[1], "--list-display-modes")) return display_print_modes();   /* display_modes.c */
     sh4rt_log_init();       /* logfile.c: the error output also goes to saves\log.txt ($ILLBLEED_LOG) */
+#ifdef _WIN32
+    if (g_console_released) fprintf(stderr, "[main] started without a terminal: the console window was closed (the log is this file)\n");
+#endif
     sh4rt_log_crash_helper();   /* a crash's minidump: this exe with --crash-dump */
     sh4_ctx *c = (sh4_ctx *)calloc(1, sizeof *c);
     if (!c || sh4_mem_init(c) != 0) return 1;

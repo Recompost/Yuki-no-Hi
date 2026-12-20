@@ -1,0 +1,12 @@
+# D2 (USA): fast-forward in a scene that starts outdoors (findings skill d2.md
+# "Cutscene fast-forward"; test d2_ff_outdoors; state D2_SCENE_OUTDOORS_STATE:
+# the scene outside the first cabin, mode mask 0x2022, 0x02 still set).
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0x2022 300
++30 -
+log Start held
++0 START 30
+wait-mem32 0x8C688E40 == 0x400002 12000
++30 -
+log done
+exit

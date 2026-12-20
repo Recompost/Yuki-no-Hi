@@ -1979,6 +1979,37 @@ if(NOT SH4RT_TESTS_ONLY)
                      --expect "=1:fast-forward: the sound fades out [(]ff_audio = muted[)]")
     set_tests_properties(d2_ff_paused PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
     list(APPEND D2_GAME_TESTS d2_ff_paused)
+    # a scene that starts outdoors keeps the on-foot bit (mode mask 0x2022):
+    # the Start hold runs it through to the player's control (report 111614)
+    add_test(NAME d2_ff_outdoors
+             COMMAND "${ILLBLEED_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tools/d2_route_check.py" --exe $<TARGET_FILE:illbleed>
+                     --script "${CMAKE_SOURCE_DIR}/tools/input_scripts/d2_ff_outdoors.txt"
+                     --state-env D2_SCENE_OUTDOORS_STATE
+                     --env ILLBLEED_PRESET=enhanced --env ILLBLEED_CUTSCENE_FAST_FORWARD=1
+                     --expect "cutscene fast-forward on [(]Start held[)]"
+                     --expect "cutscene fast-forward off [(]control[)]" --expect "vblank [0-9]+: done")
+    # the rifle's scope: the mouse turns it, less when zoomed in, the wheel
+    # and W / S zoom (report 111825)
+    add_test(NAME d2_scope_mouse
+             COMMAND "${ILLBLEED_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tools/d2_route_check.py" --exe $<TARGET_FILE:illbleed>
+                     --script "${CMAKE_SOURCE_DIR}/tools/input_scripts/d2_scope_mouse.txt"
+                     --state-env D2_SCOPE_AIM_STATE
+                     --env ILLBLEED_PRESET=enhanced --env ILLBLEED_D2_LOOK_LOG=1 --env ILLBLEED_COMBAT_MOUSE_SENS=20
+                     --expect "keys: scope" --expect "scope v=.* pitch 0.533 yaw -40.353 zoom 0 "
+                     --expect "scope v=.* pitch -8.267 yaw -40.353 zoom 2000 "
+                     --expect "scope v=.* pitch -8.267 yaw -50.131 zoom 1000 "
+                     --expect "scope v=.* pitch -8.267 yaw -50.131 zoom 3000 "
+                     --expect "scope v=.* pitch -8.267 yaw -50.131 zoom 0 " --expect "vblank [0-9]+: done")
+    # the scope with the pad (1.0.2): RB / LB zoom as R / L, R3 snaps in / out
+    add_test(NAME d2_scope_pad
+             COMMAND "${ILLBLEED_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tools/d2_route_check.py" --exe $<TARGET_FILE:illbleed>
+                     --script "${CMAKE_SOURCE_DIR}/tools/input_scripts/d2_scope_pad.txt"
+                     --state-env D2_SCOPE_AIM_STATE
+                     --env ILLBLEED_PRESET=enhanced --env ILLBLEED_D2_LOOK_LOG=1
+                     --expect "R3 in the scope: zoom in [(]500 of " --expect "R3 in the scope: zoom out [(]1265 of 1265[)]"
+                     --expect "vblank [0-9]+: done")
+    set_tests_properties(d2_ff_outdoors d2_scope_mouse d2_scope_pad PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+    list(APPEND D2_GAME_TESTS d2_ff_outdoors d2_scope_mouse d2_scope_pad)
     # the start screen (overlay.cpp draw_start), drawn by the overlay test at
     # each frame dump with a key pressed on its first frame and Quit
     # selected: the pad's Start starts the game whichever item is selected;
@@ -2018,14 +2049,29 @@ if(NOT SH4RT_TESTS_ONLY)
     # stays 1 after it (a player's report replayed, D2_PAUSELOCK_REPLAY = a
     # copy of report 204047's folder; SKIPs without): a short Start pauses, the
     # next unpauses, and the player's following 60-vblank hold starts the
-    # fast-forward (0.5.7 passed every later Start on as the pause's)
+    # fast-forward (0.5.7 passed every later Start on as the pause's); since
+    # 1.0.2 the pause is let go when the scene's sound runs again
     add_test(NAME d2_ff_pause_lock
              COMMAND "${ILLBLEED_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tools/d2_replay_check.py" --exe $<TARGET_FILE:illbleed>
                      --replay-env D2_PAUSELOCK_REPLAY --end 470900
-                     --expect "=1:the game's pause is up" --expect "=1:the game's pause is let go [(]its unpause Start[)]"
+                     --expect "=1:the game's pause is up" --expect "=1:the game's pause is let go [(]the scene's sound runs[)]"
                      --expect "=1:vblank 4707[0-9][0-9]: cutscene fast-forward on [(]Start held[)]")
     set_tests_properties(d2_ff_pause_lock PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
     list(APPEND D2_GAME_TESTS d2_ff_pause_lock)
+    # the cabin (report 20261220-155721, D2_PAUSECABIN_REPLAY; SKIPs without):
+    # the pause word read 1 while the scene waited, so a Start that let the
+    # scene run was taken for the pause and the next one, which paused it, for
+    # the unpause; the hold after it ran the fast-forward under the pause.
+    # Now the pause is let go by the scene's sound, the hold comes while the
+    # scene runs, and no fast-forward starts once the game is paused
+    add_test(NAME d2_ff_pause_cabin
+             COMMAND "${ILLBLEED_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tools/d2_replay_check.py" --exe $<TARGET_FILE:illbleed>
+                     --replay-env D2_PAUSECABIN_REPLAY --end 978618
+                     --expect "=1:vblank 9778[0-9][0-9]: the game's pause is let go [(]the scene's sound runs[)]"
+                     --expect "=1:vblank 9778[0-9][0-9]: cutscene fast-forward on [(]Start held[)]"
+                     --expect "=0:vblank 9779[4-9][0-9]: cutscene fast-forward on")
+    set_tests_properties(d2_ff_pause_cabin PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+    list(APPEND D2_GAME_TESTS d2_ff_pause_cabin)
     # a sound flashback (the event task 0x8C053BF8: a still picture and an ADX
     # stream, no scene bit) is fast-forwarded too, through to control, with the
     # state watching gives (D2_SOUNDFB_STATE, a state taken while one plays;

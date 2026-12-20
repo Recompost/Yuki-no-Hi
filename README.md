@@ -198,6 +198,10 @@ This is the Enhanced preset. What Original does differently is below the table.
 | | X or LB | turn to the next target on the left |
 | | B or RB | turn to the next target on the right |
 | | LT / RT | the items / the weapons |
+| Rifle scope | Left stick | aim |
+| | RT / LT, or RB / LB (Enhanced) | zoom in / out |
+| | R3 (Enhanced) | zoom all the way in, or back out |
+| | A | fire |
 | Items and weapons open | LB / RB, D-pad or left stick | the previous / the next one |
 | | A | use or equip it |
 | | B | close |
@@ -218,7 +222,7 @@ Combat stick sensitivity sets how fast the sight moves.
 
 In fullscreen the game takes the mouse as soon as you use it; in a window,
 click in the game first. Esc (a window) or opening a menu lets it go. Under
-Settings > Controls, fights have a mouse sensitivity of their own, and Turn at
+Settings > Controls, fights and the rifle's scope have a mouse sensitivity of their own, and Turn at
 the screen's edge can be switched off.
 
 | Where | Key or button | What it does |
@@ -239,6 +243,9 @@ the screen's edge can be switched off.
 | | D or Q, or the wheel down | turn to the next target on the right |
 | | F or middle click | the items |
 | | R, V or right click | the weapons |
+| Rifle scope | Mouse, A / D or the arrow keys | aim |
+| | Wheel, or W / S | zoom in (forward, W) and out (back, S) |
+| | E or left click | fire |
 | Items and weapons open | A / D, or the wheel | the previous / the next one |
 | | E or left click | use or equip it |
 | | Q or right click | close |

@@ -1,0 +1,30 @@
+# D2 (USA): the hunting rifle's scope with the mouse and the keys (runtime/src/
+# d2_game.c "The rifle's scope", d2_keys.c k_scope; test d2_scope_mouse; state
+# D2_SCOPE_AIM_STATE: aiming outside the first cabin, mode mask 0x400002, zoom 0).
+# The test reads the [d2] scope lines (ILLBLEED_D2_LOOK_LOG=1).
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0x400002 300
++40 -
+log mouse right
++0 - 20 mouse=20,0
++20 -
+log mouse up
++0 - 20 mouse=0,-10
++40 -
+log wheel forward
++0 - 1 wheel=4
++60 -
+log mouse right, zoomed in
++0 - 20 mouse=20,0
++40 -
+log wheel back
++0 - 1 wheel=-2
++60 -
+log W
++0 - 40 keys=W
++40 -
+log S
++0 - 60 keys=S
++40 -
+log done
+exit

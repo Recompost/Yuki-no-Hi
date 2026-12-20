@@ -300,12 +300,16 @@ void d2_movie_input(uint16_t *buttons) {
 /* ---- In-engine cutscenes: fast-forward (findings skill d2.md "Cutscene
  * fast-forward").  D2's real-time scenes have no skip of their own (Start
  * pauses them).  The game's mode mask *(*0x8C2D1244) has 0x20 while a scene
- * or its dialogue runs and 0x01 (a fight), 0x02 (on foot outdoors) or 0x40
- * (first person) once the player has control.  Holding Start for 0.4 s, or
+ * or its dialogue runs: only the scene task sets it (0x8C0AD5E0, as a scene
+ * starts) and clears it (0x8C0AD84C, "demo exit"), so it alone says a scene
+ * runs.  0x01 (a fight), 0x02 (on foot outdoors) and 0x40 (first person) are
+ * where the player is; a scene that starts outdoors keeps 0x02 (0x2022: the
+ * scenes outside the first cabin, report 111614, which no Start hold ran
+ * through until 1.0.2, 0x02 being taken for the player's control).  Holding Start for 0.4 s, or
  * one press of R3, Esc or Enter, in a scene runs the emulation unpaced
  * (spg_set_fast_forward: pvr_display.c then skips the renders it will not
  * show and presents a few pictures a second) and holds the host audio, until
- * the mask loses 0x20 or gains a control bit, or Start is pressed again.
+ * the mask loses 0x20, or Start is pressed again.
  * The overlay shows a filling ring while Start is held and ">>" while it
  * runs (overlay_skip_indicator).  The game itself plays every frame and
  * sees an idle pad (Start is held back from it), so its state when control
@@ -333,6 +337,8 @@ static struct {
     int paused;         /* the game's pause is up (ff_pause_track) */
     uint64_t pause_wait; /* the vblank until which a Start passed on may bring the pause up (0: none) */
     uint64_t pause_up_vb; /* the last vblank the pause word read 1 */
+    uint64_t pause_vb0;   /* the vblank the pause came up */
+    uint32_t pause_apos;  /* the scene's audio position in the pause (ff_pause_track) */
     int latched, r3_prev, esc_prev, ent_prev;
     int on;
     uint64_t on_vb;
@@ -348,7 +354,7 @@ static uint32_t game_mode(sh4_ctx *c) {
     return ram_addr(st) ? sh4_read32(c, st) : ~0u;
 }
 
-static int in_scene(uint32_t m) { return m != ~0u && (m & MODE_SCENE) && !(m & MODE_PLAYER); }
+static int in_scene(uint32_t m) { return m != ~0u && (m & MODE_SCENE); }
 
 /* A sound flashback (findings skill d2.md "Sound flashbacks"): the event
  * "CALL SOUNDFB" (0x8C0539E8, run by SETNEXTTASKDEMO 0x8C07E890 for its flag
@@ -481,7 +487,8 @@ static int boss_dark(sh4_ctx *c, uint32_t m) {
 static int ff_scene_mode(sh4_ctx *c, uint32_t m) {
     return in_scene(m) || in_sound_fb(c, m) || in_ending(c, m) || boss_dark(c, m);
 }
-static int ff_scene(sh4_ctx *c) { return ff_scene_mode(c, game_mode(c)); }
+static uint32_t g_ff_mode;   /* the mode mask at the last ff_scene (the log) */
+static int ff_scene(sh4_ctx *c) { return ff_scene_mode(c, g_ff_mode = game_mode(c)); }
 
 /* d2_wide.h: a Sofdec movie is playing (its task ran within 2 vblanks) */
 int d2_movie_playing(void) { return g_sh4rt_game == SH4RT_GAME_D2 && movie_running(holly_raise_count(0, 3)); }
@@ -551,7 +558,8 @@ static void ff_start(const char *why) {
     g_ff.on_t = host_ticks();
     spg_set_fast_forward(1);
     audio_out_hold(1);
-    fprintf(stderr, "[d2] vblank %llu: cutscene fast-forward on (%s)\n", (unsigned long long)g_ff.on_vb, why);
+    fprintf(stderr, "[d2] vblank %llu: cutscene fast-forward on (%s), mode 0x%08X\n", (unsigned long long)g_ff.on_vb, why,
+            g_ff_mode);
 }
 
 static void ff_stop(const char *why) {
@@ -651,25 +659,56 @@ static int ff_r3_down(void) {   /* through the bug report's replay tape (replay.
  * read 0 for D2_PAUSE_GONE vblanks. */
 #define D2_PAUSE_SEEN 30u
 #define D2_PAUSE_GONE 10u
+/* After the unpausing Start the word can stay 1 (report 204047), and it can
+ * read 1 when the scene is not paused at all (report 20261220-155721, the
+ * cabin: 1 while the scene waited at a segment's start; a Start there was
+ * taken for the pause, the scene then ran, the next Start paused it and was
+ * taken for the unpause, and a hold after it ran the fast-forward under the
+ * pause, ">>" over the dimmed scene).  The truth is the scene's sound: the
+ * timeline 0x8C4BEE04 (+0 its state, negative when ended) keeps the audio
+ * position at +0x24, which stands still from the vblank the pause comes up
+ * (the frame +0x0C eases on for a second, so not that) and moves again when
+ * it is let go.  So while a timeline runs, the pause is let go when that
+ * position moves (after D2_PAUSE_SETTLE vblanks), not at the unpausing
+ * Start; the word reading 0 for D2_PAUSE_GONE vblanks also lets it go.
+ * With no running timeline the unpausing Start lets go at once, as before. */
+#define D2_TIMELINE      0x8C4BEE04u
+#define D2_PAUSE_SETTLE  4u
+static int scene_audio_pos(sh4_ctx *c, uint32_t *a) {
+    if (!c || !c->ram || (int32_t)sh4_read32(c, D2_TIMELINE) < 0) return 0;
+    *a = sh4_read32(c, D2_TIMELINE + 0x24u);
+    return 1;
+}
+static void ff_pause_let_go(uint64_t v, const char *why) {
+    g_ff.paused = 0;
+    fprintf(stderr, "[d2] vblank %llu: the game's pause is let go (%s)\n", (unsigned long long)v, why);
+}
 static void ff_pause_track(sh4_ctx *c) {
     const uint64_t v = holly_raise_count(0, 3);
     int up = c && c->ram && sh4_read32(c, D2_SCENE_PAUSED) == 1u;
+    uint32_t a;
     if (g_ff.paused) {
-        if (up) g_ff.pause_up_vb = v;
-        else if (v > g_ff.pause_up_vb + D2_PAUSE_GONE) {
-            g_ff.paused = 0;
-            fprintf(stderr, "[d2] vblank %llu: the game's pause is let go\n", (unsigned long long)v);
+        if (scene_audio_pos(c, &a)) {
+            if (v <= g_ff.pause_vb0 + D2_PAUSE_SETTLE) g_ff.pause_apos = a;
+            else if (a != g_ff.pause_apos) {
+                ff_pause_let_go(v, "the scene's sound runs");
+                return;
+            }
         }
+        if (up) g_ff.pause_up_vb = v;
+        else if (v > g_ff.pause_up_vb + D2_PAUSE_GONE) ff_pause_let_go(v, "the word reads 0");
     } else if (g_ff.pause_wait) {
         if (up) {
             g_ff.paused = 1;
             g_ff.pause_wait = 0;
-            g_ff.pause_up_vb = v;
+            g_ff.pause_up_vb = g_ff.pause_vb0 = v;
+            if (scene_audio_pos(c, &a)) g_ff.pause_apos = a;
             fprintf(stderr, "[d2] vblank %llu: the game's pause is up (no fast-forward until it is let go)\n",
                     (unsigned long long)v);
         } else if (v > g_ff.pause_wait) g_ff.pause_wait = 0;
     }
-}static int ff_paused(sh4_ctx *c) { (void)c; return g_ff.paused; }
+}
+static int ff_paused(sh4_ctx *c) { (void)c; return g_ff.paused; }
 
 /* overlay.cpp: the skip indicators (OVL_SKIP_*), refreshed at every poll */
 static void ff_indicator(sh4_ctx *c) {
@@ -688,10 +727,12 @@ static void ff_indicator(sh4_ctx *c) {
  * game's pause).  Once on it runs until the scene ends, or until Start (or
  * Esc, Start's key) is pressed again; R3, Enter and the other buttons do not
  * stop it (A still reaches the game: the dialogue it would have hurried). */
+static void scope_r3(void);
 static void cutscene_input(sh4_ctx *c, uint16_t *buttons) {
     int start = !(*buttons & DC_START_BIT);
     int r3 = ff_r3_down(), r3_press = r3 && !g_ff.r3_prev;
     g_ff.r3_prev = r3;
+    if (r3_press) scope_r3();   /* through the rifle's scope: the zoom's snap */
     int esc = kbm_key_held(VK_ESCAPE), ent = kbm_key_held(VK_RETURN);
     int esc_press = esc && !g_ff.esc_prev, ent_press = ent && !g_ff.ent_prev;
     g_ff.esc_prev = esc;
@@ -723,13 +764,17 @@ static void cutscene_input(sh4_ctx *c, uint16_t *buttons) {
             fprintf(stderr, "[d2] vblank %llu: Start in the game's pause: passed on (no fast-forward hold)\n", (unsigned long long)v);
             g_ff.tap = D2_TAP_LEN - 1;
             g_ff.tap_latch = 1;
-            /* that Start unpaused it: let go now.  In some scenes the pause word
-             * stays 1 after the unpause (report 204047: the pause was never let
-             * go, every later Start was passed on and no hold started the
-             * fast-forward); a new short Start re-arms it through pause_wait. */
-            g_ff.paused = 0;
+            /* In some scenes the pause word stays 1 after the unpause (report
+             * 204047); with a running timeline the pause is let go once the
+             * scene's sound moves (ff_pause_track), so a Start that did not
+             * unpause leaves it up.  With none, let go now. */
             g_ff.pause_wait = 0;
-            fprintf(stderr, "[d2] vblank %llu: the game's pause is let go (its unpause Start)\n", (unsigned long long)v);
+            uint32_t a;
+            if (scene_audio_pos(c, &a))
+                fprintf(stderr, "[d2] vblank %llu: Start in the game's pause: let go once the scene's sound runs\n",
+                        (unsigned long long)v);
+            else
+                ff_pause_let_go(v, "its unpause Start");
         }
         return;
     }
@@ -1256,6 +1301,7 @@ static void vf_input(sh4_ctx *c) {
  * mouse enters the look as well (look_mouse_end above); outdoors it is the
  * third-person camera's, so there Y enters the look, and the camera item the
  * viewfinder.
+ * The hunting rifle's scope: "The rifle's scope", below.
  * A fight: "The fight's sight", below. */
 #define D2_SIGHT       0x8C4C54B4u   /* its screen x, +4 y */
 #define SIGHT_PX_DEG   (640.f / 68.f)
@@ -1320,10 +1366,100 @@ static int mouse_turn_deg(float *right, float *up) { return mouse_turn_deg_at(g_
 
 static float clamp_look(float d) { return d > D2_LOOK_MAX ? D2_LOOK_MAX : d < -D2_LOOK_MAX ? -D2_LOOK_MAX : d; }
 
+/* ---- The rifle's scope (since 1.0.2; report 111825) ----
+ * Aiming the hunting rifle outdoors, the view through the scope is a camera
+ * routine of its own, 0x8C095CB8 (r4 = its block S), once a game frame while
+ * the player aims: S+0x1C the pitch (up is less) and S+0x20 the yaw (right is
+ * less) in degrees, turned by the stick and then clamped there (the pitch to
+ * +-50, the yaw in some scenes to +-80 about S+0x84), S+0x40 the zoom, 0 to
+ * S+0x44 (5000, or less with something in the way), 100 a frame by L (out)
+ * and R (in).  S+0x48 is not 0 while a shot's kick or the raise runs: the
+ * stick does nothing then.
+ *  - the mouse: its turn since the last frame is added at the routine's entry,
+ *    so the game's own clamps hold.  Speed: the fight's
+ *    (combat_mouse_sensitivity), less the further in the zoom is
+ *  - the wheel: SCOPE_NOTCH of zoom a notch, forward in, over a few frames;
+ *    W / S zoom too (d2_keys.c k_scope: R / L)
+ * Nothing is written while neither moves: the pad's scope is the game's. */
+#define D2_SCOPE_FN    0x8C095CB8u
+#define SCOPE_NOTCH    500.f
+#define SCOPE_STEP     250.f          /* the most of it in a frame */
+#define SCOPE_LIVE     8u             /* vblanks since its last frame */
+static struct {
+    uint64_t vb;        /* its last frame (0: none) */
+    float yaw, pitch;   /* degrees right and up, not yet given */
+    float zoom;         /* likewise, in positive */
+    float z, max;       /* the zoom and its most at its last frame (R3's snap) */
+    uint64_t log_v;
+} g_scope;
+int d2_scope_live(void);
+/* R3 through the scope (Enhanced, bumper_steps, since 1.0.2): all the way in,
+ * or all the way out when more than half in; over a few frames (SCOPE_STEP) */
+static void scope_r3(void) {
+    if (!g_hostopt.bumper_steps || !d2_scope_live() || g_scope.max <= 0.f) return;
+    int out = g_scope.z > g_scope.max * 0.5f;
+    g_scope.zoom = out ? -g_scope.z : g_scope.max - g_scope.z;
+    fprintf(stderr, "[d2] vblank %llu: R3 in the scope: zoom %s (%.0f of %.0f)\n",
+            (unsigned long long)holly_raise_count(0, 3), out ? "out" : "in", g_scope.z, g_scope.max);
+}
+int d2_scope_live(void) {
+    uint64_t v = holly_raise_count(0, 3);
+    return g_scope.vb && v >= g_scope.vb && v - g_scope.vb <= SCOPE_LIVE;
+}
+static void scope_drop(void) { g_scope.yaw = g_scope.pitch = g_scope.zoom = 0.f; }
+/* every poll: 1 while the scope has the mouse */
+static int scope_mouse(void) {
+    if (!d2_scope_live()) {
+        scope_drop();
+        return 0;
+    }
+    float r, u;
+    if (mouse_turn_deg_at(g_hostopt.combat_mouse_sens, &r, &u)) {
+        g_scope.yaw += r;
+        g_scope.pitch += u;
+    }
+    g_scope.zoom += kbm_wheel_take() * SCOPE_NOTCH;
+    return 1;
+}
+/* the routine's entry */
+static void scope_entry(sh4_ctx *c) {
+    uint32_t s = c->r[4];
+    uint64_t v = holly_raise_count(0, 3);
+    g_scope.vb = v;
+    if (!in_ram(c, s) || !in_ram(c, s + 0x88u)) return;
+    if (rdf(c, s + 0x48u) != 0.f) {
+        scope_drop();
+        return;
+    }
+    float z = rdf(c, s + 0x40u), max = rdf(c, s + 0x44u);
+    g_scope.z = z;
+    g_scope.max = max;
+    if (g_scope.zoom != 0.f) {
+        float d = g_scope.zoom > SCOPE_STEP ? SCOPE_STEP : g_scope.zoom < -SCOPE_STEP ? -SCOPE_STEP : g_scope.zoom;
+        g_scope.zoom -= d;
+        z += d;
+        if (z > max) z = max;
+        if (z < 0.f) z = 0.f;
+        if (z == 0.f || z == max) g_scope.zoom = 0.f;   /* at an end: nothing saved up */
+        wrf(c, s + 0x40u, z);
+    }
+    if (g_scope.yaw != 0.f || g_scope.pitch != 0.f) {
+        float k = 1.f / (1.f + (z > 0.f ? z : 0.f) / 2500.f);   /* the routine's own magnification, 1 + 2 z / 5000 */
+        wrf(c, s + 0x1Cu, rdf(c, s + 0x1Cu) - g_scope.pitch * k);
+        wrf(c, s + 0x20u, rdf(c, s + 0x20u) - g_scope.yaw * k);
+        g_scope.yaw = g_scope.pitch = 0.f;
+    }
+    if (g_lk.log && v >= g_scope.log_v + 15) {
+        g_scope.log_v = v;
+        fprintf(stderr, "[d2] scope v=%llu block %08X pitch %.3f yaw %.3f zoom %.0f of %.0f\n", (unsigned long long)v, s,
+                rdf(c, s + 0x1Cu), rdf(c, s + 0x20u), z, max);
+    }
+}
+
 /* first person: the mouse turns the cabin's look, the outdoor one or the photo viewfinder, whichever runs */
 static void look_mouse(sh4_ctx *c) {
     float r, u;
-    if (!c || !c->ram || !mouse_turn_deg(&r, &u)) return;
+    if (!c || !c->ram || scope_mouse() || !mouse_turn_deg(&r, &u)) return;
     uint64_t v = holly_raise_count(0, 3);
     int cabin = g_lk.fn_vb != ~0ull && v - g_lk.fn_vb <= 2 && !movie_running(v) && !(game_mode(c) & MODE_QUICK);
     if (cabin && g_lk.mouse == 2) return;   /* the view is on its way back */
@@ -2708,8 +2844,13 @@ int d2_pad_lb_game(void) { return g_sh4rt_game == SH4RT_GAME_D2 && g_hostopt.lb_
  * d2_keys.c's layout at the last poll, so a change takes one poll. */
 int d2_pad_steps(const uint8_t *ram);   /* d2_keys.c */
 static volatile int g_steps;
+int d2_scope_live(void);
 int d2_pad_shoulder(int xb) {
-    if (!g_hostopt.bumper_steps || !g_steps) return -1;
+    if (!g_hostopt.bumper_steps) return -1;
+    /* through the rifle's scope (since 1.0.2): LB / RB are L / R, the game's
+     * zoom out / in, as the triggers */
+    if (d2_scope_live()) return xb == XB_LB ? DCB_LTRIG : DCB_RTRIG;
+    if (!g_steps) return -1;
     if (g_steps == 1) return xb == XB_LB ? DCB_LEFT : DCB_RIGHT;
     return xb == XB_LB ? DCB_X : DCB_B;
 }
@@ -3479,6 +3620,8 @@ void d2_input_state_loaded(void) {
     g_mv2.hold_view = 0;
     g_fc.steer = 0.f;
     aim_drop();
+    g_scope.vb = 0;
+    scope_drop();
     g_aim.hold = 0.f;
     g_aim.actor = 0;
     g_aim.sight_vb = g_aim.lock_vb = 0;
@@ -4021,6 +4164,10 @@ int d2_hook(sh4_ctx *c, uint32_t addr) {
     }
     if (addr == D2_LOOK_FN) {
         g_lk.fn_vb = holly_raise_count(0, 3);
+        return 1;
+    }
+    if (addr == D2_SCOPE_FN) {
+        scope_entry(c);
         return 1;
     }
     if (addr == D2_STREAM_PLAYS) {

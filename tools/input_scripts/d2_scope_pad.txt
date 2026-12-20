@@ -1,0 +1,23 @@
+# D2 (USA): the hunting rifle's scope with the pad's bumpers and R3 (Enhanced,
+# bumper_steps; runtime/src/d2_game.c d2_pad_shoulder and scope_r3; test
+# d2_scope_pad; state D2_SCOPE_AIM_STATE: aiming outside the first cabin, mode
+# mask 0x400002, zoom 0).  RB / LB are the game's R / L there (zoom in / out),
+# R3 zooms all the way in, and out again when more than half in.
+# The test reads the [d2] scope lines (ILLBLEED_D2_LOOK_LOG=1).
+loadstate start.ilbstate
+wait-mem32 0x8C688E40 == 0x400002 300
++40 -
+log RB
++0 RB 20
++40 -
+log LB
++0 LB 10
++40 -
+log R3 in
++0 RS 2
++60 -
+log R3 out
++0 RS 2
++60 -
+log done
+exit
