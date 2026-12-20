@@ -2,6 +2,11 @@
 
 Yuki no Hi's releases, newest first.
 
+## v1.0.1
+
+- Fixed setup through RecompLauncher stopping with code 2 when the discs are .gdi
+  or .cue images. Nothing in the game itself has changed.
+
 ## v1.0.0
 
 The first public release. *D2* (Dreamcast, USA) runs natively on Windows, built

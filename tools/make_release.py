@@ -650,7 +650,7 @@ def launcher_inputs():
     for k in range(1, n + 1):
         ins.append({
             'id': f'disc{k}',
-            'label': f'Disc {k}',
+            'label': f'Disc {k} (.gdi, .cue or .chd)',
             'help': f'Your {PKG["game"]} disc {k} image ({PKG["disc_desc"]}) as .gdi, .cue or .chd, made from your '
                     'own disc. Every file of every disc is checked against the original before the game is built.',
             'role': 'disc',
@@ -658,6 +658,20 @@ def launcher_inputs():
         })
         args.append(f'--disc{k}={{input:disc{k}}}')
     return ins, args
+
+
+def sheet_labels(inputs):
+    """RecompLauncher hands the player's copy (a set's Disc 1) over as the
+    .gdi / .cue picked only when the input's label names that kind of file;
+    else it passes the first data track's .bin, which setup refuses
+    (Yuki no Hi 1.0.0; their docs/DEVELOPERS.md, "CD games kept as several
+    files").  The inputs whose label leaves one out."""
+    bad = []
+    for i in inputs:
+        words = re.split(r'[^a-z0-9]+', i['label'].lower())
+        for f in i.get('formats', []):
+            bad += [(i['id'], e) for e in f.get('extensions', []) if e in ('gdi', 'cue', 'm3u') and e not in words]
+    return bad
 
 
 def launcher_manifest(a):
@@ -670,6 +684,8 @@ def launcher_manifest(a):
     if a.repo:
         m['repo'] = a.repo
     inputs, disc_args = launcher_inputs()
+    if sheet_labels(inputs):
+        raise SystemExit(f'recomplauncher.json: labels that do not name their disc sheet: {sheet_labels(inputs)}')
     m.update({
         'inputs': inputs,
         'prepare': {
