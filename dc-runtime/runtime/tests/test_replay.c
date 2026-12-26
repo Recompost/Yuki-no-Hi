@@ -3,6 +3,7 @@
  * included; the text round-trips; a base too old or a full ring gives no
  * tape. */
 #include "replay.h"
+#include "../src/maple_internal.h"   /* maple_card_out */
 #include "pvr.h"   /* pvr_set_wide_factor: the aspect at the base */
 
 #include <stdio.h>
@@ -63,6 +64,42 @@ static void test_roundtrip(void) {
     CHECK(strstr(err, "not increasing") != NULL);
     CHECK(replay_test_load("version 2\n", err, sizeof err) != 0);
     CHECK(replay_test_load("nonsense 1 2 3\nbase 1 2\nend 3\n", err, sizeof err) != 0);
+}
+
+/* a base while memory cards are out (the DMAs after a quick load) */
+static void test_card_out(void) {
+    char why[200], err[200] = "";
+    for (int left = 60; left >= 0; left -= 30) {   /* at the load, some DMAs later (a state saved then), after it */
+        replay_test_reset();
+        maple_card_out(0, (uint32_t)left);
+        maple_card_out(1, left ? 7 : 0);
+        if (left == 60) replay_base_loaded("s.state", 10, 20);
+        else replay_base_saved("s.state", 10, 20);
+        maple_card_out(0, 5);                      /* what is left at the report does not count */
+        replay_tape(RP_PAD, 1);
+        replay_snap *s = replay_snap_take(50, why, sizeof why);
+        CHECK(s != NULL);
+        char *t = s ? replay_snap_text(s, "TEST") : NULL;
+        replay_snap_free(s);
+        char want[40];
+        snprintf(want, sizeof want, "\n# card_out %d 7 0 0\n", left);
+        CHECK(t && (left ? strstr(t, want) != NULL : strstr(t, "card_out") == NULL));
+        replay_test_reset();
+        for (int p = 0; p < 4; p++) maple_card_out(p, 33);   /* of before the load: gone */
+        CHECK(t && replay_test_load(t, err, sizeof err) == 0);
+        CHECK(maple_card_out_left(0) == (uint32_t)left && maple_card_out_left(1) == (left ? 7u : 0u));
+        CHECK(maple_card_out_left(2) == 0 && maple_card_out_left(3) == 0);
+        free(t);
+    }
+    replay_test_reset();
+    CHECK(replay_test_load("version 1\nbase 1 2\nend 3\n# card_out 61 4000000000 -1 60\n", err, sizeof err) == 0);
+    for (int p = 0; p < 4; p++) CHECK(maple_card_out_left(p) == 60);
+    replay_test_reset();
+    CHECK(replay_test_load("version 1\nbase 1 2\nend 3\n", err, sizeof err) == 0);   /* an older tape */
+    for (int p = 0; p < 4; p++) CHECK(maple_card_out_left(p) == 0);
+    replay_test_reset();
+    CHECK(replay_test_load("version 1\nbase 1 2\nend 3\n# card_out 1 2\n# card_out of the first card\n", err, sizeof err) == 0);
+    for (int p = 0; p < 4; p++) CHECK(maple_card_out_left(p) == 0);   /* a comment like any other */
 }
 
 static void test_limits(void) {
@@ -219,6 +256,7 @@ int main(int argc, char **argv) {
 #endif
     (void)argc; (void)argv;
     test_roundtrip();
+    test_card_out();
     test_limits();
     test_aspect();
     replay_test_reset();

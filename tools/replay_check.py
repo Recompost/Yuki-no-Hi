@@ -148,6 +148,11 @@ def replay(exe, binary, work, tag, rep, hash_v, extra, load=0):
     del env["ILLBLEED_INI"]                       # the report's settings.txt
     del env["ILLBLEED_VMU"], env["ILLBLEED_SAVESTATE_DIR"]   # the replay's scratch folder
     env["ILLBLEED_BUGREPORT_DIR"] = os.path.join(d, "reports")
+    # a card out at the base (1.0.3) is read anew when it is back: then the recording's card, which nothing
+    # wrote to (two blank cards differ in the second they were formatted), not the scratch folder's
+    card = os.path.join(os.path.dirname(os.path.dirname(rep)), "vmu.bin")
+    if "\n# card_out " in open(os.path.join(rep, "replay.txt"), encoding="utf-8").read() and os.path.exists(card):
+        env["ILLBLEED_VMU"] = shutil.copy(card, os.path.join(d, "vmu.bin"))
     env["ILLBLEED_REPLAY"] = rep
     env["ILLBLEED_REPLAY_EXIT"] = "1"
     env["ILLBLEED_HASH_AT"] = str(hash_v)

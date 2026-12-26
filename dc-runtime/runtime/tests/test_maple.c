@@ -5,6 +5,8 @@
 #include "sh4.h"
 #include "sh4rt.h"
 #include "hostopt.h"
+#include "../src/maple_internal.h"
+#include "../src/savestate.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,6 +14,7 @@
 
 int vmu_unit_snapshot(int unit, uint8_t *out, long long *writes, long long *idle_vbl);   /* maple_internal.h */
 void vmu_format(uint8_t *image);                                                         /* maple_internal.h */
+int sh4rt_ss_test_card_holds(uint64_t v);                                               /* savestate.c */
 #define VMU_TEST_IMAGE_SIZE (256 * 512)
 #include <time.h>   /* _tzset */
 
@@ -115,6 +118,25 @@ static void devinfo_expect(uint8_t out[112], uint32_t fn, const uint8_t fd[12], 
     out[108] = (uint8_t)standby; out[109] = (uint8_t)(standby >> 8);
     out[110] = (uint8_t)maxpow;  out[111] = (uint8_t)(maxpow >> 8);
 }
+
+/* the memory card's section of a save state (maple_vmu.c vmu_state_io), changed on the way */
+static size_t g_sec_len;
+static size_t note_len(uint8_t *b, size_t n) { (void)b; g_sec_len = n; return n; }
+static size_t patch_card(uint8_t *b, size_t n) { b[n - 1] ^= 1; return n; }   /* the card's last byte */
+
+/* one DMA: does A1 answer?  The controller must say the same about its socket */
+static int card_answers_at(int port) {
+    tbl_begin();
+    tbl_frame(port, 0x01, (uint8_t)(port << 6 | 0x20), RX(0), NULL, 0);
+    tbl_frame(port, 0x01, (uint8_t)(port << 6 | 0x01), RX(1), NULL, 0);
+    tbl_end();
+    run_dma();
+    int there = rx_word(RX(1), 0) != 0xFFFFFFFFu;
+    CHECK_EQ((rx_word(RX(0), 0) >> 16) & 1u, (uint32_t)there);
+    CHECK_EQ((rx_word(RX(0), 0) >> 16) & 0x22u, port ? 0x20u : 0x22u);   /* the pad and the Jump Pack stay */
+    return there;
+}
+static int card_answers(void) { return card_answers_at(0); }
 
 static uint16_t le16(const uint8_t *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
 
@@ -441,6 +463,24 @@ int main(void) {
         CHECK_EQ(vmu_unit_snapshot(1, img, &writes, &idle_vbl), 0);
         CHECK_EQ(writes, 4);
         CHECK(idle_vbl >= 0 && idle_vbl < 120);   /* just now: busy */
+        {   /* a loaded state (vmu_state_io): both cards out and in, and neither counts as being written */
+            char why[160];
+            CHECK_EQ(vmu_cards_busy(), 1);   /* card B1's write alone */
+            CHECK_EQ(sh4rt_ss_test_card_holds(1000), 1);      /* a quick save waits */
+            CHECK_EQ(sh4rt_ss_test_card_holds(1000 + 1799), 1);
+            CHECK_EQ(sh4rt_ss_test_card_holds(1000 + 1800), 0);   /* but not for ever */
+            CHECK_EQ(sh4rt_ss_test_card_holds(500), 1);       /* a wait of another timeline: anew */
+            CHECK(sh4rt_ss_section_test(vmu_state_io, NULL, why, sizeof why));
+            CHECK_EQ(vmu_cards_busy(), 0);
+            CHECK_EQ(sh4rt_ss_test_card_holds(501), 0);
+            CHECK_EQ(card_answers_at(1), 0);
+            CHECK_EQ(card_answers_at(0), 0);
+            CHECK_EQ(maple_card_out_left(1), 58);
+            maple_card_out(1, 0);
+            CHECK_EQ(card_answers_at(1), 1);
+            CHECK_EQ(card_answers_at(0), 0);
+            maple_card_out(0, 0);
+        }
         CHECK_EQ(img[12 * 512 + 7], 0x5A);
         CHECK_EQ(vmu_unit_snapshot(2, img, &writes, &idle_vbl), -1);   /* no card C1 */
         g_hostopt.vmu_cards = 1;
@@ -456,6 +496,34 @@ int main(void) {
         f = fopen(b1_path, "rb");
         CHECK(f == NULL);   /* and no B1 file made */
         if (f) fclose(f);
+    }
+
+    {   /* a load: the card pulled out and put in again (vmu_state_io), so the game reads it anew instead of
+         * writing its old directory over newer saves; a card like the state's too (its directory can be older) */
+        char why[160];
+        CHECK_EQ(card_answers(), 1);
+        for (int k = 0; k < 2; k++) {   /* the file's card, another card */
+            CHECK(sh4rt_ss_section_test(vmu_state_io, k ? patch_card : NULL, why, sizeof why));
+            int out = 0;
+            while (out < 200 && !card_answers()) out++;
+            CHECK_EQ(out, 60);
+            CHECK_EQ(card_answers(), 1);
+        }
+        _putenv("ILLBLEED_LOADSTATE_VMU=1");   /* the state's card written to the file: it is the game's own */
+        CHECK(sh4rt_ss_section_test(vmu_state_io, patch_card, why, sizeof why));
+        CHECK_EQ(card_answers(), 1);
+        CHECK(sh4rt_ss_section_test(vmu_state_io, patch_card, why, sizeof why));   /* and back */
+        _putenv("ILLBLEED_LOADSTATE_VMU=");
+        /* a load ends a count of the timeline before; the section is the bytes it was, count or not */
+        g_sec_len = 0;
+        CHECK(sh4rt_ss_section_test(vmu_state_io, note_len, why, sizeof why));
+        size_t plain = g_sec_len;
+        maple_card_out(0, 30);
+        CHECK(sh4rt_ss_section_test(vmu_state_io, note_len, why, sizeof why));
+        CHECK_EQ(g_sec_len, plain);
+        CHECK_EQ(maple_card_out_left(0), 60);   /* the load's own, not 90 */
+        maple_card_out(0, 0);
+        CHECK_EQ(card_answers(), 1);
     }
 
     {   /* host input in headless runs (maple_input.c): a test's guest never

@@ -671,11 +671,15 @@ static int ff_r3_down(void) {   /* through the bug report's replay tape (replay.
  * it is let go.  So while a timeline runs, the pause is let go when that
  * position moves (after D2_PAUSE_SETTLE vblanks), not at the unpausing
  * Start; the word reading 0 for D2_PAUSE_GONE vblanks also lets it go.
- * With no running timeline the unpausing Start lets go at once, as before. */
+ * With no running timeline the unpausing Start lets go at once, as before.
+ * The timeline is a scene's: in a sound flashback and in the ending it stands
+ * still at the last scene's end with a state that is not negative, so there
+ * it says nothing (1.0.2 took the ending for paused after a tap of Start, and
+ * no hold ran the fast-forward any more; test d2_ending_ff_i26gm). */
 #define D2_TIMELINE      0x8C4BEE04u
 #define D2_PAUSE_SETTLE  4u
 static int scene_audio_pos(sh4_ctx *c, uint32_t *a) {
-    if (!c || !c->ram || (int32_t)sh4_read32(c, D2_TIMELINE) < 0) return 0;
+    if (!c || !c->ram || !in_scene(game_mode(c)) || (int32_t)sh4_read32(c, D2_TIMELINE) < 0) return 0;
     *a = sh4_read32(c, D2_TIMELINE + 0x24u);
     return 1;
 }
@@ -687,6 +691,12 @@ static void ff_pause_track(sh4_ctx *c) {
     const uint64_t v = holly_raise_count(0, 3);
     int up = c && c->ram && sh4_read32(c, D2_SCENE_PAUSED) == 1u;
     uint32_t a;
+    /* the ending's events and staff roll have no pause of the game's: Start does nothing there, and the word is 1 all along */
+    if (c && c->ram && (g_ff.paused || g_ff.pause_wait) && in_ending(c, game_mode(c))) {
+        g_ff.paused = 0;
+        g_ff.pause_wait = 0;
+        return;
+    }
     if (g_ff.paused) {
         if (scene_audio_pos(c, &a)) {
             if (v <= g_ff.pause_vb0 + D2_PAUSE_SETTLE) g_ff.pause_apos = a;

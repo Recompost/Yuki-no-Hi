@@ -65,6 +65,7 @@
 #include "replay.h"
 #include "sh4rt.h"
 #include "savestate.h"
+#include "maple_internal.h"   /* vmu_cards_busy */
 #include "hostopt.h"   /* quick_saves */
 #include "gamedesc.h"
 #include "host.h"
@@ -1592,6 +1593,7 @@ static void apply_and_run(sh4_ctx *c) {
  * ---------------------------------------------------------------------- */
 #define MAX_ENV_SAVES 16
 #define SS_GIVE_UP 150u   /* vblanks (2.5 s) a player's save / load or a bug report's save waits for a safe point */
+#define SS_CARD_WAIT 1800u   /* vblanks (30 s) a save waits at most for the game's memory card save to end */
 static struct { char path[1024]; uint64_t v, expire; } g_env_saves[MAX_ENV_SAVES];   /* expire: 0 never */
 static int g_nenv;
 /* after_save: queued behind a save (g_req_next moved up), or asked for while
@@ -2119,6 +2121,21 @@ void sh4rt_ss_roll_return(void *lent) {
     if (lent) ROLL_LENT_SET((ss_roll *)lent, 0);
 }
 
+/* the safe point, a quick save waiting (a bug report's state and ILLBLEED_SAVESTATE's are taken at once): hold it back while the game writes to a memory card (1).  Loaded later, a state
+ * from the middle of a card save would go on with the write, but its card is out then (maple_vmu.c): the write is
+ * cut off.  A card that never rests: after SS_CARD_WAIT the save is taken all the same. */
+static uint64_t g_card_since;   /* vblank the wait began + 1 (0: none) */
+static int card_holds(uint64_t v) {
+    if (!vmu_cards_busy()) { g_card_since = 0; return 0; }
+    if (!g_card_since || v + 1 < g_card_since) {
+        g_card_since = v + 1;
+        fprintf(stderr, "[savestate] vblank %llu: the game is saving to a memory card: the save waits\n",
+                (unsigned long long)v);
+    }
+    return v + 1 - g_card_since < SS_CARD_WAIT;
+}
+int sh4rt_ss_test_card_holds(uint64_t v) { return card_holds(v); }
+
 static uint64_t g_wait_since;   /* vblank a player's request began to wait (0: none) */
 static void ss_point(sh4_ctx *c, uint32_t entry) {
     if (game_ops()->safe_point) game_ops()->safe_point(c);   /* the game's own (gamedesc.h; Illbleed: its assists) */
@@ -2178,6 +2195,7 @@ static void ss_point(sh4_ctx *c, uint32_t entry) {
      * audio underrun).  Only with a window: headless runs (scripts, tests)
      * keep their exact safe point. */
     if (g_req.pending && g_ss_interactive && !g_req.from_script && writer_busy()) return;
+    if (g_req.pending && !g_req.load && card_holds(v)) return;
     if (g_req.pending) {
         g_req.pending = 0;
         if (load_after_failed_save()) return;

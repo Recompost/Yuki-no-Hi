@@ -5,6 +5,7 @@
 #include "gamedesc.h"
 #include "hostopt.h"
 #include "savestate.h"
+#include "maple_internal.h"
 #include "pvr.h"
 
 #include <math.h>
@@ -49,6 +50,7 @@ typedef struct {
     float wide;                   /* the widescreen factor at the base (the tape's aspect) */
     uint32_t wide_changes;        /* g_wide_changes at the base */
     int smooth;                   /* hostopt smooth_slowdowns at the base (the tape's timing) */
+    uint32_t card_out[4];         /* per port, the DMAs its memory card was still out at the base (maple.c) */
 } rp_base;
 /* the bases, oldest first: the states saved or loaded since the last load
  * and the snapshots kept in memory (a load starts the list again) */
@@ -77,11 +79,13 @@ static struct {
     char state[1100];
     char aspect[40];              /* the tape's aspect line (replay_aspect_spec), "" without */
     int smooth;                   /* the tape's smooth_slowdowns line (0 without) */
+    uint32_t card_out[4];         /* the tape's card_out line (0 without) */
 } P;
 
 static uint32_t vb_now(void) { return (uint32_t)holly_raise_count(0, 3); }
 
 int replay_playing(void) { return P.on; }
+int replay_loading(void) { return P.armed && !P.on; }
 
 static uint64_t play(int ch) {
     uint32_t k = P.cnt[ch]++;
@@ -180,6 +184,7 @@ static void mark(const char *path, uint64_t vblank, uint64_t cycles, int mem, in
     b->wide = w;
     b->wide_changes = g_wide_changes;
     b->smooth = g_hostopt.smooth_slowdowns != 0;
+    for (int p = 0; p < 4; p++) b->card_out[p] = maple_card_out_left(p);
 }
 
 void replay_base_saved(const char *path, uint64_t vblank, uint64_t cycles) {
@@ -192,6 +197,12 @@ void replay_base_snapshot(uint64_t vblank, uint64_t cycles) {
     mark("", vblank, cycles, 1, 0);
 }
 
+/* the tape's first call is next: the cards are out as they were there, or in */
+static void play_start(void) {
+    P.on = 1;
+    for (int p = 0; p < 4; p++) maple_card_out(p, P.card_out[p]);
+}
+
 void replay_base_loaded(const char *path, uint64_t vblank, uint64_t cycles) {
     if (P.armed && !P.on) {
         P.armed = 0;
@@ -200,7 +211,7 @@ void replay_base_loaded(const char *path, uint64_t vblank, uint64_t cycles) {
                             "cycle %llu): not replayed\n", (unsigned long long)vblank, (unsigned long long)cycles,
                     (unsigned long long)P.base_v, (unsigned long long)P.base_cyc);
         } else {
-            P.on = 1;
+            play_start();
             fprintf(stderr, "[replay] playing %llu taped changes from vblank %llu to the report at vblank %llu\n",
                     (unsigned long long)P.entries, (unsigned long long)vblank, (unsigned long long)P.end_v);
             return;
@@ -424,6 +435,9 @@ char *replay_snap_text(const replay_snap *s, const char *product) {
     replay_aspect_spec(s->wide, asp, sizeof asp);
     tb_printf(&b, "version 1\nbase %llu %llu\nend %llu\naspect %s\nsmooth_slowdowns %d\n", (unsigned long long)s->base.vblank,
               (unsigned long long)s->base.cycles, (unsigned long long)s->now, asp, s->base.smooth);
+    const uint32_t *co = s->base.card_out;
+    if (co[0] | co[1] | co[2] | co[3])   /* a comment to a build from before this line, which refuses a line it does not know */
+        tb_printf(&b, "# card_out %u %u %u %u\n", co[0], co[1], co[2], co[3]);
     for (int ch = 0; ch < RP_COUNT; ch++)
         if (s->base.have[ch]) tb_printf(&b, "init %s %llx\n", k_names[ch], (unsigned long long)s->base.cur[ch]);
     for (uint64_t i = 0; i < s->n; i++) {
@@ -458,6 +472,7 @@ static int load_text(const char *text, char *err, size_t cap) {
     P.used = P.late = P.entries = 0;
     P.aspect[0] = 0;
     P.smooth = 0;
+    memset(P.card_out, 0, sizeof P.card_out);
     uint32_t capn[RP_COUNT] = {0};
     int have_base = 0, have_end = 0, line = 0;
     const char *s = text;
@@ -468,6 +483,13 @@ static int load_text(const char *text, char *err, size_t cap) {
         snprintf(l, sizeof l, "%.*s", (int)(n < sizeof l ? n : sizeof l - 1), s);
         s = nl ? nl + 1 : NULL;
         line++;
+        if (!strncmp(l, "# card_out ", 11)) {
+            uint32_t co[4];
+            if (sscanf(l + 11, "%u %u %u %u", &co[0], &co[1], &co[2], &co[3]) == 4)   /* else a comment like any other */
+                for (int p = 0; p < 4; p++)   /* never longer than a load pulls one out */
+                    P.card_out[p] = co[p] > MAPLE_CARD_OUT ? MAPLE_CARD_OUT : co[p];
+            continue;
+        }
         if (!l[0] || l[0] == '#' || l[0] == '\r') continue;
         char a[32];
         unsigned long long x = 0, y = 0, z = 0;
@@ -656,6 +678,6 @@ void replay_test_reset(void) {
 
 int replay_test_load(const char *text, char *err, size_t cap) {
     if (load_text(text, err, cap)) return -1;
-    P.on = 1;
+    play_start();
     return 0;
 }

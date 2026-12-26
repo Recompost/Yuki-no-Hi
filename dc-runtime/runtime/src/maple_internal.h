@@ -73,6 +73,9 @@ void vmu_format(uint8_t *image);           /* write an empty, standard-format fi
 void vmu_handle(const maple_req *rq, maple_resp *rs);  /* unit 0: storage / LCD / clock */
 void vmu_handle_unit(int unit, const maple_req *rq, maple_resp *rs);
 int vmu_unit_open(int unit);
+void maple_card_out(int port, uint32_t dmas);   /* maple.c: the port's card is out for so many DMAs (0: in) */
+uint32_t maple_card_out_left(int port);
+#define MAPLE_CARD_OUT 60u                      /* the DMAs a card is out after a state load (maple_vmu.c) */
 /* open and its file is the card; 0 when the game has a blank card in memory
  * only (the file the wrong size, or not creatable: "NOT persisted") */
 int vmu_unit_persisted(int unit);
@@ -82,6 +85,8 @@ int vmu_unit_persisted(int unit);
  * half-way still counts as recent); -1 when not open */
 int vmu_unit_snapshot(int unit, uint8_t *out, long long *writes, long long *idle_vbl);
 long long vmu_unit_idle_vbl(int unit);   /* vblanks since its last write, -1 none */
+#define VMU_QUIET_VBL 120u                /* no block written for this long: the game's save is done */
+int vmu_cards_busy(void);                 /* any port's card written less than VMU_QUIET_VBL ago */
 
 /* ---- host input (maple_input.c); maple_cond is declared in sh4rt.h ---- */
 void maple_input_poll(sh4_ctx *c, int port, maple_cond *out);   /* c: guest RAM (input scripts) */

@@ -239,6 +239,15 @@ long long vmu_unit_idle_vbl(int u) {
     return (long long)holly_raise_count(0, 3) - g_unit[u].last_write_vbl;
 }
 
+/* the game is saving to a card, in any port: a quick save waits (savestate.c) */
+int vmu_cards_busy(void) {
+    for (int u = 0; u < VMU_UNITS; u++) {
+        long long idle = vmu_unit_idle_vbl(u);
+        if (idle >= 0 && idle < (long long)VMU_QUIET_VBL) return 1;
+    }
+    return 0;
+}
+
 int vmu_unit_snapshot(int u, uint8_t *out, long long *writes, long long *idle_vbl) {
     if (!vmu_unit_open(u)) return -1;
     vmu_unit *v = &g_unit[u];
@@ -469,10 +478,20 @@ void vmu_handle_unit(int u, const maple_req *rq, maple_resp *rs) {
 
 void vmu_handle(const maple_req *rq, maple_resp *rs) { vmu_handle_unit(0, rq, rs); }
 
-/* ---- save states (savestate.c).  The VMU image stays the file's: a state
- * carries a copy, and loading one whose copy differs only warns, unless
- * ILLBLEED_LOADSTATE_VMU=1, which writes the state's copy to the file. ---- */
+/* ---- save states (savestate.c).  The VMU images stay the files': a state
+ * carries a copy of port A's.  Every load pulls the cards of all ports out for
+ * MAPLE_CARD_OUT DMAs (maple.c g_card_out), so that the game reads the file's
+ * card instead of going on with the directory it had in RAM.  Also when the
+ * copy equals the file: a state saved after an earlier load, before the game
+ * read the card again, has an old directory and the newest card.
+ * ILLBLEED_LOADSTATE_VMU=1 writes port A's copy to the file instead.
+ * The count is not in a state: a state saved while a card is out has it out
+ * anew when loaded.
+ * A bug report's replay plays with cards of its own, not the recording's:
+ * never pulled out for being different, only as the recording's was (replay.c
+ * card_out). ---- */
 #include "savestate.h"
+
 void vmu_state_io(ss_io *io) {
     SS_VAR(io, g_lcd);
     SS_VAR(io, g_clock_offset);
@@ -483,9 +502,12 @@ void vmu_state_io(ss_io *io) {
     uint8_t *img = (uint8_t *)malloc(VMU_IMAGE_SIZE);
     if (!img) { ss_fail(io, "out of memory"); return; }
     ss_bytes(io, img, VMU_IMAGE_SIZE);
+    uint32_t out[VMU_UNITS] = {0};
+    const int replay = replay_loading();
+    const char *e = getenv("ILLBLEED_LOADSTATE_VMU");
+    const int restore = e && e[0] == '1';
     if (memcmp(img, g_img, VMU_IMAGE_SIZE) != 0) {
-        const char *e = getenv("ILLBLEED_LOADSTATE_VMU");
-        if (e && e[0] == '1') {
+        if (restore) {
             img_lock();
             memcpy(g_img, img, VMU_IMAGE_SIZE);
             img_unlock();
@@ -493,8 +515,15 @@ void vmu_state_io(ss_io *io) {
             fprintf(stderr, "[savestate] VMU image restored from the state (ILLBLEED_LOADSTATE_VMU=1)\n");
         } else {
             fprintf(stderr, "[savestate] note: the VMU file differs from the VMU at save time; kept the "
-                            "file (ILLBLEED_LOADSTATE_VMU=1 restores the state's copy)\n");
+                            "file (ILLBLEED_LOADSTATE_VMU=1 restores the state's copy)%s\n",
+                    replay ? "" : "; the game sees it pulled out and put in again");
         }
     }
     free(img);
+    for (int u = restore ? 1 : 0; u < VMU_UNITS; u++)
+        if (!replay && vmu_unit_open(u)) out[u] = MAPLE_CARD_OUT;
+    for (int u = 0; u < VMU_UNITS; u++) {
+        maple_card_out(u, out[u]);   /* always set: a count left from before the load is gone */
+        g_unit[u].last_write_vbl = -(1ll << 40);   /* the vblank count is another now: long ago (vmu_cards_busy) */
+    }
 }

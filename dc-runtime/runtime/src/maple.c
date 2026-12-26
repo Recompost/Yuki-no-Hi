@@ -256,6 +256,14 @@ static void jumppack_handle(int port, const maple_req *rq, maple_resp *rs) {
 /* ------------------------------------------------------------------------
  * DMA
  * ---------------------------------------------------------------------- */
+/* A port's card pulled out for this many more DMAs (one a field): after a state load (maple_vmu.c
+ * vmu_state_io).  The game's library keeps the card's directory in RAM; without this it goes on with the
+ * state's old one, shows the card's newer saves as empty and writes over them.  Out and in again, it reads
+ * the card anew, as on a Dreamcast. */
+static uint32_t g_card_out[4];
+void maple_card_out(int port, uint32_t dmas) { g_card_out[port & 3] = dmas; }
+uint32_t maple_card_out_left(int port) { return g_card_out[port & 3]; }
+
 static int slot_of(uint8_t addr) {
     if (addr & 0x20) return 0;
     for (int i = 0; i < 5; i++)
@@ -270,7 +278,8 @@ static uint8_t sender_addr(int port, int slot) {
     if (slot == 0) {
         a |= 0x20;
         for (int i = 1; i <= 5; i++)
-            if (g_slots[port][i] != DEV_NONE) a |= (uint8_t)(1u << (i - 1));
+            if (g_slots[port][i] != DEV_NONE && !(g_card_out[port] && g_slots[port][i] == DEV_VMU))
+                a |= (uint8_t)(1u << (i - 1));
     } else {
         a |= (uint8_t)(1u << (slot - 1));
     }
@@ -290,7 +299,7 @@ static int process_frame(sh4_ctx *c, int port, const maple_req *rq, maple_resp *
     switch (kind) {
     case DEV_CONTROLLER: controller_handle(c, port, rq, rs); break;
     case DEV_VMU:   /* the card in port k's socket 1 is unit k (vmucards.h) */
-        if (!vmu_unit_open(port)) return 0;
+        if (!vmu_unit_open(port) || g_card_out[port]) return 0;
         vmu_handle_unit(port, rq, rs);
         break;
     case DEV_JUMPPACK: jumppack_handle(port, rq, rs); break;
@@ -304,7 +313,6 @@ static void maple_dma(sh4_ctx *c) {
     uint8_t frame[4 + 255 * 4];
     static maple_resp rs;
     g_dma_count++;
-
     for (int n = 0; n < MAX_ENTRIES; n++) {
         uint32_t hdr = sh4_read32(c, addr);
         addr += 4;
@@ -377,6 +385,8 @@ static void maple_dma(sh4_ctx *c) {
         }
         if (last) break;
     }
+    for (int p = 0; p < 4; p++)
+        if (g_card_out[p]) g_card_out[p]--;
     g_regs[R_MDST / 4] = 0;
     holly_raise(c, 0, ISTNRM_MAPLE_DMA_END);
 }

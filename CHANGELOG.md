@@ -2,6 +2,23 @@
 
 Yuki no Hi's releases, newest first.
 
+## v1.0.3
+
+- Fixed memory card saves being lost after a quick load. If you saved on the memory
+  card after making a quick save (F5) and then loaded that quick save (F9), the game
+  showed the newer card save as an empty file, and its next save on the card could
+  remove it. The game now reads the memory card again after every quick load, and
+  your saves stay. Quick saves made with earlier versions still load, and are
+  covered too.
+- A quick save made while the game is saving to the memory card now waits until that
+  save is finished.
+- If the file list was open when you made the quick save, open it again before you
+  save: until then it can show a file as empty that is not.
+- If an earlier version lost a card save and you have a quick save made after it: load
+  that quick save in this version and save on the card again.
+- Fixed holding Start not fast-forwarding in part of the ending after Start had been
+  pressed there.
+
 ## v1.0.2
 
 - Fixed a console window opening beside the game when RecompLauncher starts it.

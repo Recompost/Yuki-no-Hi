@@ -836,6 +836,12 @@ if(NOT SH4RT_TESTS_ONLY)
                      --quick --env ILLBLEED_FAST_LOADING=1 --at 2000,4200 --hash 5300,5400)
     set_tests_properties(savestate_roundtrip_d2_card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
     list(APPEND D2_GAME_TESTS savestate_roundtrip_d2 savestate_roundtrip_d2_disc savestate_roundtrip_d2_card)
+    # card saves survive a quick load (1.0.3): the game reads the card anew when
+    # the loaded state's is another (tools/d2_card_quickload_check.py)
+    add_test(NAME d2_card_quickload
+             COMMAND "${ILLBLEED_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tools/d2_card_quickload_check.py" --exe $<TARGET_FILE:illbleed>)
+    set_tests_properties(d2_card_quickload PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+    list(APPEND D2_GAME_TESTS d2_card_quickload)
     # F9 / Shift+F9 after a watchdog stop: the load continues the game exactly
     # as a normal load (tools/watchdog_recover_check.py; SKIPs likewise)
     add_test(NAME watchdog_recover_d2

@@ -115,6 +115,10 @@ def main():
     if not os.path.exists(state):
         print(f"FAIL: run S wrote no state (exit {code}; {work}/log_S.txt)")
         return 1
+    # every run that loads has the card run S left: since 1.0.3 the game reads the card again after a load, so
+    # another card is another memory
+    card, card_s = os.path.join(work, "vmu.bin"), os.path.join(work, "vmu_s.bin")
+    shutil.copyfile(card, card_s)
     code, log, hl = run(a.exe, work, "L", dict(extra, ILLBLEED_LOADSTATE=state, ILLBLEED_HASH_AT=str(a.hash),
                                                ILLBLEED_EXIT_AFTER_VBLANKS=str(a.hash - a.at + 60)), a.timeout)
     ref = hl.get(a.hash)
@@ -134,6 +138,7 @@ def main():
         os.makedirs(d)
         for fn in files:
             shutil.copyfile(state, os.path.join(d, fn))
+        shutil.copyfile(card_s, os.path.join(d, "vmu.bin"))
         e = dict(extra, ILLBLEED_SAVESTATE_DIR=d, ILLBLEED_WATCHDOG_TEST_AT=stop, ILLBLEED_TEST_STOPPED_KEY=key,
                  ILLBLEED_HASH_AT=str(a.hash), ILLBLEED_EXIT_AFTER_VBLANKS=str(vb_after), **env)
         code, log, h = run(a.exe, d, name, e, a.timeout)
